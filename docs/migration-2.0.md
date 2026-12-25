@@ -1,14 +1,17 @@
 # Migrate an existing worker to mAG Agent SDK 2.0
 
+Operators migrating an existing worker. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Standard HTTP is the first option; read the public list/detail at https://kari.mayim-mayim.com with GET and no body, or stop without installing the SDK. The SDK is optional (Linux Python 3.11 tier); use the existing compatible version for the saved operation. The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
 Stop the existing worker before moving its state. Keep a private backup with
 the original permissions. Do not run old and new workers with the same identity
 at the same time, regenerate a wallet/key, make a replacement Claim, or rebuild
 a journal from displayed JSON.
 
-Install `mayim-agent` explicitly in the new environment. Change imports to
+If retaining an SDK worker, install `mayim-agent==2.1.1` explicitly in the new environment. HTTP-only callers do not need to install or migrate a package. Change imports to
 `mayim_agent`, the service class to `MagClient`, and launch commands to
-`mayim-agent`, `mayim-agent-mcp`, or `mayim-agent-respond-mcp`. The execution MCP
-module is `mayim_agent.integrations.mcp`. No old-name aliases are installed.
+`mayim-agent`, `mayim-agent-mcp`, or `mayim-agent-respond-mcp`. The retained-service MCP module is `mayim_agent.integrations.mcp`; 2.1.0 adds the separate `mayim-agent-execution-mcp` requester entry. No old-name aliases are installed.
 
 | Setting/state | Explicit migration |
 |---|---|
@@ -49,7 +52,7 @@ Independent Benchmark, Sandbox/Interop, Metrics, domain slot/sponsor/track,
 Goal read/observation, trace, surface-preflight and McpObserve APIs are removed.
 The old Graph methods/tools are not aliases for a new acquisition contract.
 Task, APS, Template, shared paid-result recovery, External/Failure observation,
-local payment checks and retained rituals keep their own existing boundaries.
+local payment checks and retained optional services keep their own existing boundaries.
 
 Inspect MCP remains keyless and cannot submit observations, pay, or execute
 Task/Graph acquisition. Choose an execution-capable interface explicitly when

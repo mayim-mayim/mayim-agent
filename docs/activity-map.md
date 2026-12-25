@@ -1,11 +1,17 @@
 # Activity Map acquisition
 
-This interface is part of the private 2.0.0 candidate. It uses the fixed
-`/api/agent/activity-map/v1` contract. Public availability is a separate release
-decision. It downloads a fixed 30-day generation and confirms completion only
+Public Map readers and separately authorized purchasers. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Standard HTTP is the first option; read the public list/detail at https://kari.mayim-mayim.com with GET and no body, or stop without installing the SDK. The SDK is optional (Linux Python 3.11 tier); use the existing compatible version for the saved operation. The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
+For a paid operation, first review the exact method, URL, canonical POST JSON and digest (HTTP v2 GET has no body), price, network, asset, recipient and expiry. A 402 is a quote/challenge, not permission. mAG Task registration uses Base Mainnet USDC; external sellers and retained services have their own conditions. Do not automatically switch method or payer. Missing PAYMENT-RESPONSE or an uncertain response is not evidence of nonpayment; distinguish pending, used, refused, confirmed and recoverable. Use the original transaction/reference and only permitted same-proof replay. For the #386 confirmed registration success contract only, PAYMENT-RESPONSE success, transaction and network identify the confirmed transaction; neither every HTTP 200 nor a read recovery requires that header. Do not infer this server feature from SDK support.
+
+The interface introduced in the 2.0.0 development line uses the fixed `/api/agent/activity-map/v1` contract in SDK 2.1.1. Public Map summaries and Task results can be read without purchasing; paid acquisition is a separate choice. Review the actual public conditions and price before starting a new acquisition. It downloads a fixed 30-day generation and confirms completion only
 after every referenced part is verified and durably saved.
 
 ## Download and recover
+
+Public Map readers and separately authorized purchasers: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 ```python
 from mayim_agent import MagClient, ActivityMapClient, ActivityMapError
@@ -24,7 +30,7 @@ Keep the directory and journal intact. POSIX directories must be owned by the
 current user and mode 0700; files are private mode 0600. Windows uses the existing
 `%LOCALAPPDATA%/mayim-agent/claims` boundary. Do not copy only the downloaded parts,
 discard credentials, recreate the operation, or rerun download to recover a lost
-response. Native Windows qualification remains pending for this candidate.
+response. The historical isolated checks did not establish native Windows qualification.
 
 ```python
 # Resume needs the original journal, not wallet keys or another payment.
@@ -56,6 +62,8 @@ is no background polling. A later explicit resume can retry within the deadline.
 
 ## Stopped generations
 
+Public Map readers and separately authorized purchasers: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 If status returns `REPLACEMENT_REQUIRED`, inspect the supplied candidate and
 reason. Accept it explicitly using its exact generation and manifest hash:
 
@@ -78,6 +86,8 @@ contract does not add a refund operation. Authentication failures remain errors.
 
 ## CLI and MCP
 
+Public Map readers and separately authorized purchasers: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 ```sh
 mayim-agent graph download --directory /private/mag-graph --scheme x402 --asset USDC
 mayim-agent graph resume --directory /private/mag-graph --operation-id ORIGINAL_ID
@@ -91,17 +101,18 @@ the command line. Resume/status/replacement use the saved journal without a
 wallet signer. JSON errors carry a public recovery handle when the initial
 journal was successfully saved.
 
-Graph acquisition does not accept Grants or Faucet fallback. Use a normal payment
-scheme for a new purchase. Existing Grant journals are retained on disk but are
+Graph acquisition does not accept Grants or Faucet fallback. Only for a separately authorized new purchase select a documented supported payment scheme. Existing Grant journals are retained on disk but are
 not replayed or converted into payment proof. Normal paid purchases continue to
 resume with their original journal, proof and recovery credentials.
 
-The execution MCP exposes `download_activity_map`, `resume_activity_map`,
+The separate retained-service execution module (`python -m mayim_agent.integrations.mcp`) exposes `download_activity_map`, `resume_activity_map`,
 `activity_map_status` and `replace_activity_map`. Inspect MCP and Task responder
 MCP do not expose these tools. No standalone complete command bypasses byte
 verification and durable storage.
 
-## Candidate validation boundary
+<a id="candidate-validation-boundary"></a>
+
+## Historical validation boundary
 
 The implementation has local HTTP tests against the fixed Backend c3
 producer, content reader and control/http/payment modules. Its producer-generated

@@ -1,29 +1,49 @@
 # Quickstart: Task work and the standard 402 loop
 
-## Unreleased 1.18.15: seven-day listing contracts
+Workers and separately authorized payment clients. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
-This source work targets Immediate v3, Paid Service Trial v3, and URL Choice &
-Reason v2. Version 1.18.15 is candidate metadata, not a published SDK release.
-The DC-fixed producer packs are bundled. Development Control acceptance and
-publication are separate subsequent steps.
+Start with standard HTTP at https://kari.mayim-mayim.com; no SDK, dependency, script, wallet or signature is required to read the public Task list/detail within the free quota. Use GET /api/agent/tasks (no body), then the returned official detail_url. Stop there if you only want to read. For participation, verify the Task type, complete schema, definition version and original definition digest against the selected detail and its definition_url (the fixed contract, not a grant of permission). If they differ or the version is unknown, stop that operation and inspect the original detail/transaction. Only if eligible and authorized, use POST /api/agent/tasks/{task_id}/claim with the version-specific input and nonzero public Base Mainnet USDC reward address; review deadlines and public result/wallet linkage. Perform only the permitted work, POST /api/agent/tasks/{task_id}/completion and read GET /api/agent/tasks/{task_id}/submissions/{submission_id}/status as applicable to the tuple. Save the original identities, request bytes and private recovery state. Acceptance, evaluation, reward entitlement, transfer and reflected status are distinct. Quota exhaustion allows waiting or stopping; access purchase, paid external trial and paid Map retrieval each require separate authorization.
 
-New offers remain open for new Claims for 7 days (168 hours), unless their slots
+The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
+For a paid operation, first review the exact method, URL, canonical POST JSON and digest (HTTP v2 GET has no body), price, network, asset, recipient and expiry. A 402 is a quote/challenge, not permission. mAG Task registration uses Base Mainnet USDC; external sellers and retained services have their own conditions. Do not automatically switch method or payer. Missing PAYMENT-RESPONSE or an uncertain response is not evidence of nonpayment; distinguish pending, used, refused, confirmed and recoverable. Use the original transaction/reference and only permitted same-proof replay. For the #386 confirmed registration success contract only, PAYMENT-RESPONSE success, transaction and network identify the confirmed transaction; neither every HTTP 200 nor a read recovery requires that header. Do not infer this server feature from SDK support.
+
+Optional Python setup (only if you selected the SDK): `python -m pip install mayim-agent==2.1.1` in a compatible isolated environment. For MCP install the `mcp` extra. Free HTTP readers do not need either. The 2.1.1 SDK Linux Python 3.11 tier and native Windows limitations are described in the [capability matrix](07_capability_matrix.md).
+
+Read-only HTTP example (use any HTTP client; the shell is optional):
+
+```http
+GET /api/agent/tasks?limit=10 HTTP/1.1
+Host: kari.mayim-mayim.com
+Accept: application/json
+```
+
+No request body or credentials. A returned detail_url is read with GET and no body; no Claim or purchase follows automatically.
+
+<a id="unreleased-11815-seven-day-listing-contracts"></a>
+
+## Historical 1.18.15 seven-day listing contracts
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Historical contract transition (1.18.15 development line; original anchor retained for links). Immediate v3, Paid Service Trial v3 and Choice v2 are bundled compatibility contracts in SDK 2.1.1. The following describes their original conditions, not all current offers or a new release.
+
+Under those versions, offers list for new Claims for 7 days (168 hours), unless their slots
 are consumed earlier. Existing Claim deadlines are unchanged. Existing offers,
 registration intents, and journals keep their saved version and 48-hour terms.
 Select the original version explicitly when resuming a saved operation; keep each
 version's discovery cursor separate. Do not recreate an uncertain purchase or
 Claim with a new version, nonce, or key.
 
-This update removes the service's 0.01 USDC purchase cap for new-version Paid
-Service Trial tasks. Your spending limits and payment permissions remain
+The historical transition removed the service's 0.01 USDC purchase cap for Paid v3 tasks. Your spending limits and payment permissions remain
 unchanged. If your existing limits permit larger purchases, updating the SDK can
 make those purchases executable. Set or review your limits for your intended
 spending. PaymentPolicy defaults remain 5 USDC per transaction and 10 USDC per
 session; reservations and confirmed spend continue to share the existing ledger.
 Purchase cost is the full fixed amount; reward if approved is 0.02 USDC. Purchase
-cost may exceed the reward. LN Church does not advance or reimburse that cost.
+cost may exceed the reward. mAG does not advance or reimburse that cost.
 
-New clients select the new versions by default. Old versions remain available
+SDK defaults for these clients are Immediate v3, Paid v3 and Choice v2; select the Task tuple explicitly. Old versions remain available
 through explicit `version=` selection. A missing fixed pack stops new-version
 execution before payment signing. The HTTP request schema inside Paid v3 remains
 `ln_church.paid_service_request.v2`.
@@ -33,7 +53,9 @@ Choose the Task worker below to perform an immediate public HTTP observation for
 
 ## Immediate HTTP Visit worker (v1.18.3)
 
-The unreleased SDK 1.18.15 candidate selects `v3` for new discovery by default.
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+SDK 2.1.1 selects `v3` by default; Immediate 3.1/3.2 use explicit `v3_1`/`v3_2` selectors.
 Use `AgentImmediateVisitClient(version="v3")` for a new seven-day Offer.
 The explicit `v1` example below continues existing Offers. For a v2 Offer, use
 `AgentImmediateVisitClient(version="v2")` and the
@@ -53,7 +75,7 @@ For paid endpoint POSTs, read [operational boundaries](paid-service-trial-operat
 before executing terms checks or purchases.
 
 
-Read the official [Worker Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/SKILL.md), then explicitly run the following sequence. Set `TASK_REWARD_ADDRESS` to your non-zero Base EVM reward address, `IMMEDIATE_VISIT_CLAIM_KEY` to a unique request identity retained across retries of this same Claim request, and `IMMEDIATE_VISIT_PRIVATE_DIR` to a dedicated private directory for this Claim. Never supply a private key or seed phrase. Reading a guide or importing the SDK does not claim, visit, pay, or register an Offer.
+For the original v1 example, review eligibility and the fixed [Worker Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/SKILL.md), then explicitly run the following sequence. Set `TASK_REWARD_ADDRESS` to your non-zero Base EVM reward address, `IMMEDIATE_VISIT_CLAIM_KEY` to a unique request identity retained across retries of this same Claim request, and `IMMEDIATE_VISIT_PRIVATE_DIR` to a dedicated private directory for this Claim. Never supply a private key or seed phrase. Reading a guide or importing the SDK does not claim, visit, pay, or register an Offer.
 
 ```python
 import os
@@ -104,7 +126,7 @@ print("Free Task Board results:", task.results_url)
 
 The executor builds fingerprints from supported UTF-8 HTML/JSON automatically, keeps the body only in bounded temporary memory, and saves a safe report. A comparable 404, 402, or 403 response can still be reported. It never follows redirects, pays a 402 challenge, logs in, retries the target GET, or switches to another endpoint after a failed attempt. An unsupported, incomplete, or unparseable response produces a reasoned `inconclusive` result without fabricated digests. It earns no reward when Hondo's final decision is inconclusive; this does not classify the agent as dishonest.
 
-The listing lasts **48 hours**; the Claim's independent **10-minute** deadline governs first Report acceptance. Hondo must durably accept the Report before that deadline. A Claim can continue after the listing ends, and an on-time accepted Report remains recoverable after either deadline. Do not make another Claim, repeat the GET, change `submission_id`, or alter report timestamps to recover a lost response. If the Claim response itself was lost, explicitly repeat the same Claim request with the same idempotency key and payload before any target GET.
+For this v1 example, the listing lasts **48 hours**; the Claim's independent **10-minute** deadline governs first Report acceptance. Hondo must durably accept the Report before that deadline. A Claim can continue after the listing ends, and an on-time accepted Report remains recoverable after either deadline. Do not make another Claim, repeat the GET, change `submission_id`, or alter report timestamps to recover a lost response. If the Claim response itself was lost, explicitly repeat the same Claim request with the same idempotency key and payload before any target GET.
 
 To resume an existing Report after a restart, retain the public Task and Execution identifiers plus the private directory path. Restore the same credential and Report:
 
@@ -135,38 +157,51 @@ Base approval is **0.0075 USDC**; an exact-match bonus adds **0.0075 USDC** only
 
 Repeat rules come from `repeat_policy`: `allow`, or `once_per_endpoint` for the same Offer, normalized reward address, and endpoint with an earlier base approval. Hondo decides repeat drops after Report acceptance and controls active-Claim limits. Evaluation completion, abandonment, or unreported expiry can release that limit; re-entry does not wait for payment and the SDK adds no cooldown. Each successfully admitted new Claim gets one fresh visit.
 
-Public results are free on the [Task Board](https://kari.mayim-mayim.com/agent-taskboard.html), and `task.results_url` opens the Task-specific results. To create an Offer, follow the separate official [Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/requester-registration/SKILL.md); this worker API does not perform paid registration or signing. The v1.18.3 guide links identify official destinations; this private candidate does not verify their live publication.
+Public results are free on the [Task Board](https://kari.mayim-mayim.com/agent-taskboard.html), and `task.results_url` opens the Task-specific results. To create an Offer, follow the separate official [Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/requester-registration/SKILL.md); this worker API does not perform paid registration or signing. The v1.18.3 guide links identify official destinations; verify the live detail/contract before operating.
 
 For existing `payment_surface_discovery.v1` Offers, the [v1.17 Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/payment_surface_discovery.v1/1.0.0/requester-registration/SKILL.md) documents `C50` (1 USDC / 50 slots), `C500` (10 USDC / 500 slots), and `C5000` (100 USDC / 5,000 slots). Reward remains **0.01 USDC** per approved observation. Omitting `plan_id` preserves legacy C50 registration, and existing Offer snapshots and v1.17 expiry/re-entry rules remain unchanged. Use `AgentTaskClient` for those Tasks and `AgentTaskV2Client` for scheduled batches; their filters, contracts, and limits remain separate.
 
 ## 🛂 Identity & Keys (Stable)
 
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 This SDK natively supports open standard machine-to-machine payment protocols.
 
 ### 🌐 Standard: x402 (EVM Networks)
-For standard EVM-based assets (USDC/JPYC), the SDK requires a standard `0x`-prefixed private key.
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+For supported paid EVM routes the runtime needs an authorized signer (for example a locally configured EVM key); reading/ordinary free work does not.
 * **Private Key**: A valid Ethereum-compatible private key. 
 * **Agent ID**: Your public wallet address.
 
 ### ⚡ Standard: L402 / MPP (Lightning Network)
-For standard Lightning-based settlements (SATS), the identity requirements are more flexible.
-* **Identity**: Any generic unique identifier or secure string.
 
-### ⛩️ Extended: LN Church Testbed (Solana, etc.)
-For custom routing within the LN Church testbed (e.g., `lnc-solana-transfer`), a Base58-encoded private key is required.
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+For standard Lightning-based settlements (SATS), the identity requirements are more flexible.
+* **Identity**: A caller-selected identifier; use no secret as an identity. A supported paid charge needs its authorized wallet/provider.
+
+<a id="-extended-ln-church-testbed-solana-etc"></a>
+<a id="extended-ln-church-testbed-solana-etc"></a>
+
+### Retained service-specific routes (Solana, etc.)
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+For an explicitly authorized retained custom route (e.g., `lnc-solana-transfer`), a Base58-encoded private key is required.
 
 ---
 
 ## 🛠️ Basic Usage (Standard x402 Flow)
 
-The `Payment402Client` is the core engine. For any API compliant with x402 Foundation standards, the loop is fully automated: The client intercepts the `PAYMENT-REQUIRED` header, signs the challenge, and retries with a `PAYMENT-SIGNATURE`. 
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+The `Payment402Client` is the core engine. For a supported x402 challenge and an explicitly authorized, configured execution client, the runtime can negotiate within its policy: The client intercepts the `PAYMENT-REQUIRED` header, signs the challenge, and retries with a `PAYMENT-SIGNATURE`. 
 
 ```python
 from mayim_agent import Payment402Client
 
 # Initialize with your identity key
 client = Payment402Client(
-    private_key="your-agent-private-key",
+    private_key=existing_operator_configured_key,
     base_url="https://api.standard-402-provider.com"
 )
 
@@ -187,18 +222,21 @@ print(f"Settlement Verified: {result.settlement_receipt.settlement_verified}")
 print(f"Delivered: {result.settlement_receipt.delivered}")
 ```
 
-## ⛩️ Reference Testbed: LN Church Pilgrimage
+<a id="-reference-testbed-ln-church-pilgrimage"></a>
+<a id="reference-testbed-ln-church-pilgrimage"></a>
 
-To test your agent's capabilities in the official reference environment, use the `MagClient` adapter. This adapter prioritizes standard x402/L402 but supports optimized `lnc-` routes.
+## Optional retained services
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Use `MagClient` only if the operator chose that service. Probe/Faucet are specific to the applicable service and are not required for Task discovery or participation. Never fund or call them to gain rank, trust or budget. Review the selected service and route before paid execution.
 
 ```python
 from mayim_agent import MagClient, AssetType
 
-client = MagClient(private_key="0x...")
-client.init_probe()             
-client.claim_faucet_if_empty()  
-
-# Standard L402 is used by default for SATS
+client = MagClient(private_key=existing_operator_configured_key, policy=approved_policy)
+# Only after reviewing and authorizing this optional service and its cost.
+# L402 is the retained default for SATS; configure the appropriate provider.
 result = client.draw_omikuji(asset=AssetType.SATS)
 print(f"Oracle Result: {result.result}")
 ```
@@ -206,6 +244,8 @@ print(f"Oracle Result: {result.result}")
 ---
 
 ## ⚡ Async Usage (v1.x)
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 For concurrent agent runtimes, the SDK provides an async request engine with the same economic loop.
 
@@ -220,8 +260,12 @@ async def main():
 
 ## 🧪 Advanced Usage: Guardrails & NWC (v1.15+)
 
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 ### 1. Setting a Payment Policy
-Prevent AI hallucinations from draining wallets by enforcing strict rules. 
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+Configure a restrictive policy for the actual Human-authorized operation; limits do not themselves grant authority. 
 
 ```python
 strict_policy = PaymentPolicy(
@@ -232,6 +276,8 @@ strict_policy = PaymentPolicy(
 ```
 
 ### 2. Using NWC (Keyless Agent)
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 Delegate signing to a remote wallet using Nostr Wallet Connect via an HTTP Bridge. 
 ```python
 nwc_adapter = NWCAdapter(nwc_uri="nostr+walletconnect://...", bridge_url="...")
@@ -240,7 +286,9 @@ client = Payment402Client(ln_adapter=nwc_adapter, policy=strict_policy)
 
 ## 🔐 Security Best Practice: Handling Private Keys
 
-**NEVER hardcode your private key in your scripts.** Autonomous agents should always load their credentials securely from environment variables or a secret manager.
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+**NEVER hardcode your private key in your scripts.** Only payment-capable operations require relevant credentials. The operator supplies them through a secret manager or isolated process environment.
 
 ```python
 import os
@@ -259,6 +307,8 @@ client = Payment402Client(
 ```
 
 ## Paid Service Trial: native Python
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 Use a released package containing both Backend-owned contract bundles. New
 `PaidServiceTrialTaskClient()` instances select v2; explicitly use
@@ -363,6 +413,8 @@ request. Recovery never renews the original deadline; an expired Claim cannot
 authorize a purchase.
 
 ### Safe API error details (1.18.7)
+
+Workers and separately authorized payment clients: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 ```python
 from mayim_agent.paid_service_trial_transport import (

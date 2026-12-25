@@ -52,22 +52,17 @@ def _call(operation, definition_version=None):
 def register_tools(mcp):
     @mcp.tool()
     def structured_response_list_tasks(limit:int=25,cursor:Optional[str]=None,definition_version:str='3.0.0')->Dict[str,Any]:
-        """Read available structured response Tasks. Does not Claim or submit.
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        For Structured 3.0.0/3.1.0/3.2.0/3.3.0, read the selected Task detail and
-        https://kari.mayim-mayim.com/SKILL.md#structured-claim-guidance before
-        an explicit Claim. Tuple support does not establish personal eligibility.
+        Structured respondent read: discover 3.0.0/3.1.0/3.2.0/3.3.0 using the explicit selector; does not Claim or submit. Read the selected detail, exact schema/version/digest and original definition; tuple support is not eligibility. Stop after read or on mismatch.
         """
         return _call(lambda c:c.list_tasks(limit=limit,cursor=cursor),definition_version)
 
     @mcp.tool()
     def structured_response_get_task(task_id:str,definition_version:str='3.0.0')->Dict[str,Any]:
-        """Read question, types, quality, reward, participation and visibility.
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        For Structured 3.0.0/3.1.0/3.2.0/3.3.0, review this Task's concrete conditions and
-        https://kari.mayim-mayim.com/SKILL.md#structured-claim-guidance before
-        an explicit Claim. supported/read_only/update_required indicate tuple
-        support, not personal eligibility; the Agent must review the detail.
+        Structured respondent read: question, types, quality, reward, participation, visibility and provenance. Verify exact original tuple (3.0.0/3.1.0/3.2.0/3.3.0), deadline and retained acceptance history for the same reward address. supported/read_only/update_required indicate tuple support, not personal eligibility. No Claim.
         """
         def read(c):
             t=c.get_task(task_id)
@@ -76,38 +71,34 @@ def register_tools(mcp):
 
     @mcp.tool()
     def structured_response_claim(task_id:str,agent_id:str,reward_address:str,idempotency_key:str,definition_version:str='3.0.0')->Dict[str,Any]:
-        """Explicitly Claim once, saving the original key/request before dispatch. No wallet signature.
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        The first Claim saves verified public conditions independently of the
-        display counters. A conditions read failure prevents dispatch.
-        For Structured 3.0.0/3.1.0/3.2.0/3.3.0, first review the selected Task detail,
-        retained acceptance history for the same reward address, and
-        https://kari.mayim-mayim.com/SKILL.md#structured-claim-guidance.
-        Tuple support is not eligibility; insufficient information remains
-        unconfirmed without adding a local proof gate. The Backend decides.
+        Structured respondent: explicitly Claim the selected supported 3.0.0/3.1.0/3.2.0/3.3.0 tuple, after checking original detail, eligibility, visibility, deadlines and same-address acceptance history. Supply nonzero public Base Mainnet USDC reward address, no wallet signature. Public activity may link by that address. Encrypted private journal and original key/request/verified public conditions are saved before dispatch; a failed read/write blocks dispatch. Insufficient history remains unconfirmed; Backend decides admission.
         """
         return _call(lambda c:c.claim(task_id,agent_id,reward_address,idempotency_key,journal_directory=_directory()),definition_version)
 
     @mcp.tool()
     def structured_response_recover_claim(journal_handle:str)->Dict[str,Any]:
-        """Read the saved Claim binding. A miss never makes a new Claim.
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        For Structured 3.0.0/3.1.0/3.2.0/3.3.0, consult the selected Task detail and
-        https://kari.mayim-mayim.com/SKILL.md#structured-claim-guidance for
-        state-specific recovery, including a known successful Claim. Keep the
-        original Task, request and key. This tool does not expose or execute
-        the new recovery actions returned by the Backend.
+        Structured respondent recovery: open original encrypted journal with its key and read saved Claim binding; a miss never creates a Claim. Retain original Task, schema/version/digest, request and key. For 3.0.0/3.1.0 see the version-limited common Claim recovery supplement at https://kari.mayim-mayim.com/SKILL.md#structured-claim-guidance; other versions retain their own contract. This tool does not execute Backend recovery actions.
         """
         return _call(lambda c:c.recover_claim(journal=_journal(journal_handle)))
 
     @mcp.tool()
     def structured_response_get_context(journal_handle:str)->Dict[str,Any]:
-        """Read fixed context and permitted source projections using the saved credential."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent read: use original private journal/key and saved credential for fixed context and permitted source projections only. Do not infer withheld source identity or send its token outside the official endpoint.
+        """
         return _call(lambda c:c.get_context(journal=_journal(journal_handle)))
 
     @mcp.tool()
     def structured_response_prepare_answer(journal_handle:str,shared_assumptions:Dict[str,str],items:List[Dict[str,Any]],submission_id:Optional[str]=None,correction:bool=False)->Dict[str,Any]:
-        """Locally validate and save canonical answers; sends nothing. Correction requires a definite unaccepted structural rejection and a new ID."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent local preparation: original private journal/key, original question and canonical answer bytes; sends nothing, does not generate answers. Correction requires a definite unaccepted structural rejection and new ID, with version-specific rules (3.0 APS correction is limited to that original definition). Accepted or unknown bytes cannot be replaced.
+        """
         def prepare(c):
             r=c.prepare_answer(journal=_journal(journal_handle),shared_assumptions=shared_assumptions,
                 items=items,submission_id=submission_id,correction=correction)
@@ -116,22 +107,34 @@ def register_tools(mcp):
 
     @mcp.tool()
     def structured_response_submit(journal_handle:str)->Dict[str,Any]:
-        """Explicitly send saved bytes with the same submission ID; finite recovery."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent submission: explicitly send the same saved bytes/ID from the original encrypted journal/key within original deadline and visibility conditions; finite recovery. A receipt is not quality, entitlement, transfer or reflected payout.
+        """
         return _call(lambda c:c.submit(journal=_journal(journal_handle)))
 
     @mcp.tool()
     def structured_response_get_submission_status(journal_handle:str)->Dict[str,Any]:
-        """Read acceptance, quality, content, reward eligibility, entitlement and payout, including after Claim expiry."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent read: use original journal/key and saved submission identity; acceptance, quality, content, reward eligibility, entitlement and payout are distinct, including after Claim expiry. Unknown or pending is not refusal or permission to submit again.
+        """
         return _call(lambda c:c.get_submission_status(journal=_journal(journal_handle)))
 
     @mcp.tool()
     def structured_response_recover_completion(journal_handle:str)->Dict[str,Any]:
-        """Read status first, then only the same saved bytes/ID if still unconfirmed; no new submission."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent recovery: original encrypted journal/key and status first; only same saved bytes and ID when still unconfirmed and permitted by original contract. No new submission/Claim. An accepted receipt is not payout.
+        """
         return _call(lambda c:c.recover_completion(journal=_journal(journal_handle)))
 
     @mcp.tool()
     def structured_response_abandon(journal_handle:str,idempotency_key:str)->Dict[str,Any]:
-        """Explicitly release an unaccepted Claim. Accepted or outcome-unknown work cannot be cancelled."""
+        """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
+
+        Structured respondent: explicitly release only an unaccepted Claim with original journal/key and operation identity. Accepted/outcome-unknown work cannot be cancelled; read original status/recover instead.
+        """
         return _call(lambda c:c.abandon(journal=_journal(journal_handle),idempotency_key=idempotency_key))
 
 

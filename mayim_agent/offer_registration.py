@@ -316,15 +316,20 @@ def _status(value):
 
 
 def _challenge(value, task_type, ref, payer, now):
-    family(task_type); reference(ref, task_type); payer=c.address(payer)
+    reference(ref, task_type)
+    return _validate_registration_read_challenge(value, family(task_type), READ_PATH, ref, payer, now)
+
+
+def _validate_registration_read_challenge(value, profile, read_path, ref, payer, now):
+    payer = c.address(payer)
     if type(value) is not dict or set(value) != {'schema_version','challenge_token','typed_data'} or value['schema_version'] != 'ln_church.registration_read_challenge.v1': raise ValueError
     if type(value['challenge_token']) is not str or not value['challenge_token'] or len(value['challenge_token'].encode()) > 8192: raise ValueError
     t=value['typed_data']
     if type(t) is not dict or set(t) != {'domain','types','primaryType','message'} or t['domain'] != DOMAIN or type(t['domain'].get('chainId')) is not int or t['types'] != TYPES or t['primaryType'] != 'OfferRegistrationRead': raise ValueError
     m=t['message']
     if type(m) is not dict or set(m) != {k for k,_ in FIELDS}: raise ValueError
-    if (m['audience'] != c.PUBLIC_API_ORIGIN+READ_PATH+'status' or m['action'] != 'read_registration_result'
-            or m['profile'] != family(task_type) or m['operationRef'] != ref or m['payer'] != payer
+    if (m['audience'] != c.PUBLIC_API_ORIGIN+read_path+'status' or m['action'] != 'read_registration_result'
+            or m['profile'] != profile or m['operationRef'] != ref or m['payer'] != payer
             or type(m['nonce']) is not str or re.fullmatch(r'0x[0-9a-f]{64}',m['nonce']) is None): raise ValueError
     a,b=int(c.atomic(m['issuedAt'])),int(c.atomic(m['expiresAt']))
     if b != a+300 or now<a: raise ValueError
@@ -365,14 +370,14 @@ class OfferRegistrationClient:
         if self._owns:self._transport.close()
     def __enter__(self): return self
     def __exit__(self,*args):self.close()
-    def _send(self, path, body, timeout, payment=None, *, method="POST", private_headers=None):
+    def _send(self, path, body, timeout, payment=None, *, method="POST", private_headers=None, response_limit=131072):
         if self._closed or self._transport._closed: raise OfferRegistrationError('CLIENT_CLOSED')
         c.positive_bound(timeout,'timeout_seconds')
         headers={'Accept':'application/json','Accept-Encoding':'identity','Content-Type':'application/json; charset=utf-8','User-Agent':'mayim-agent/2.0.0'}
         if private_headers is not None:
             headers.update(private_headers)
         if payment is not None:
-            if path != PATH or method != 'POST': raise ValueError
+            if path not in (PATH, '/api/bazaar/survey-templates', '/api/bazaar/survey-tasks') or method != 'POST': raise ValueError
             headers['PAYMENT-SIGNATURE']=payment
         failed=False
         try: raw=self._transport._exchange(method,path,None,headers,body,timeout)
@@ -385,7 +390,7 @@ class OfferRegistrationClient:
                 if type(k) is not str or type(v) is not str or k.lower() in hs: raise ValueError
                 hs[k.lower()]=v
             if sum(len(k)+len(v)+4 for k,v in hs.items())>32768 or hs.get('content-encoding','identity').lower()!='identity': raise ValueError
-            value=c.decode_json_object(raw.body,131072)
+            value=c.decode_json_object(raw.body,response_limit)
             return raw.status_code,hs,value
         except Exception: pass
         raise OfferRegistrationError('RESPONSE_INVALID')

@@ -9,7 +9,7 @@ if os.path.exists(readme_path):
 
 setup(
     name="mayim-agent",
-    version="2.0.3",
+    version="2.1.1",
     packages=find_packages(include=['mayim_agent', 'mayim_agent.*']),
     package_data={
         "mayim_agent": [
@@ -78,10 +78,11 @@ setup(
             "mayim-agent=mayim_agent.cli:main",
             "mayim-agent-mcp=mayim_agent.integrations.mcp_inspect:main",
             "mayim-agent-respond-mcp=mayim_agent.integrations.mcp_structured_response:main",
+            "mayim-agent-execution-mcp=mayim_agent.integrations.mcp:execution_main",
         ]
     },
     author="mAG",
-    description="Deterministic runtime for AI agents to inspect HTTP 402 services, complete rewarded tasks, execute bounded paid actions, and recover safely across L402, x402, and MPP.",
+    description="Optional HTTP 402 inspection and bounded execution, rewarded Task work, and separately authorized requester registration and recovery.",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://kari.mayim-mayim.com/",

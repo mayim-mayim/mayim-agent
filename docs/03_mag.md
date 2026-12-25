@@ -1,5 +1,11 @@
 # mAG adapter and retained rituals
 
+Optional retained-service users. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Standard HTTP is the first option; read the public list/detail at https://kari.mayim-mayim.com with GET and no body, or stop without installing the SDK. The SDK is optional (Linux Python 3.11 tier); use the existing compatible version for the saved operation. The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
+For a paid operation, first review the exact method, URL, canonical POST JSON and digest (HTTP v2 GET has no body), price, network, asset, recipient and expiry. A 402 is a quote/challenge, not permission. mAG Task registration uses Base Mainnet USDC; external sellers and retained services have their own conditions. Do not automatically switch method or payer. Missing PAYMENT-RESPONSE or an uncertain response is not evidence of nonpayment; distinguish pending, used, refused, confirmed and recoverable. Use the original transaction/reference and only permitted same-proof replay. For the #386 confirmed registration success contract only, PAYMENT-RESPONSE success, transaction and network identify the confirmed transaction; neither every HTTP 200 nor a read recovery requires that header. Do not infer this server feature from SDK support.
+
 `MagClient` is the service adapter for https://kari.mayim-mayim.com. It inherits
 the generic `Payment402Client` policy, payment and verification behavior.
 
@@ -8,11 +14,12 @@ import os
 from mayim_agent import MagClient, AssetType
 
 client = MagClient(private_key=os.environ["AGENT_PRIVATE_KEY"])
-# Explicitly authorized ritual operations retain their names and contracts.
+# Only if the operator selected this optional service, reviewed its price and authorized payment.
+# Configure the corresponding provider/policy before paid execution.
 result = client.draw_omikuji(asset=AssetType.SATS)
 ```
 
-The async equivalents, Confession, Hono and identity retain their contracts.
+The async equivalents, Omikuji, Confession, Hono and identity retain their contracts. They are optional services, not tests of loyalty, reputation or preconditions for ordinary Task participation. Hono is a voluntary payment without purchased result; do not call it to demonstrate commitment. Do not send private logs or unrelated credentials in Confession.
 Existing scoped Grants are retained only for the ritual exception, not mAG Graph
 acquisition. Task clients remain separate from this payment adapter.
 Explicit External observations and reporter verification remain available.

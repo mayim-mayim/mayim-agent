@@ -300,6 +300,11 @@ class LocalKeyAdapter(EVMSigner):
     def address(self) -> str:
         return self.account.address
 
+    def sign_typed_data(self, typed_data: Mapping[str, Any]) -> str:
+        """Sign locally. Callers validate the operation-specific scope first."""
+        signed = self.account.sign_message(encode_typed_data(full_message=dict(typed_data)))
+        return "0x" + bytes(signed.signature).hex()
+
     def execute_lnc_evm_relay_settlement(
         self, asset: str, human_amount: float, relayer_url: str, treasury_address: str,
         chain_id: int = 137, token_address: str = None

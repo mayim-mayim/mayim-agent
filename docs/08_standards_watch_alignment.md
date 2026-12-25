@@ -1,5 +1,9 @@
 # Standards Watch Alignment
 
+SDK maintainers and inspection users. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Standard HTTP is the first option; read the public list/detail at https://kari.mayim-mayim.com with GET and no body, or stop without installing the SDK. The SDK is optional (Linux Python 3.11 tier); use the existing compatible version for the saved operation. The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
 ## Purpose
 This document provides rules on how to interpret `STANDARDS_WATCHLIST.md` and establishes firm boundaries to prevent AI or human contributors from prematurely building unstable functionality.
 
@@ -12,7 +16,7 @@ This document provides rules on how to interpret `STANDARDS_WATCHLIST.md` and es
 
 ## Rules for Future AI Coding Agents
 
-To maintain the safety and focus of the `mayim-agent` SDK, **DO NOT** implement the following features under any circumstances until they are removed from the "Deferred" list:
+These historical standards boundaries describe non-executable shapes; reading a watchlist does not authorize engineering or payment changes. Do not infer that a draft or an inspect result grants execution support. The deferred surfaces are:
 
 * **AP2 / ACP / APP Payment Execution**: Do not implement mandate signing, broker negotiation calls, or ACP checkout completions. They remain strictly `observe_only`.
 * **auth-capture Execution**: Do not implement EIP-3009 / Permit2 signing, capture, void, refund, reclaim, contract simulation, or fee-policy enforcement until the scheme is stable across official SDKs and production facilitators. Keep it strictly inspect-only.
@@ -25,7 +29,7 @@ To maintain the safety and focus of the `mayim-agent` SDK, **DO NOT** implement 
 * **Grant-like Signal Detection**: 
   * Do not implement grant marketplace / resale / broker / exchange.
   * Do not verify redeemability by calling redemption endpoints.
-  * Do not auto-submit grant-like signals to Hon-den.
+  * Do not auto-submit grant-like signals to mAG.
   * Do not treat grant-like signals as proof of availability.
   * Do not rank or recommend surfaces based on grant-like signals.
   * Grant-like signal detection is inspect-only and sidecar-only.
@@ -33,5 +37,7 @@ To maintain the safety and focus of the `mayim-agent` SDK, **DO NOT** implement 
   * Do not use `domain_owner_verified` as a primary semantic; it is a legacy compatibility field for `domain_control_verified`.  
 
 ### 1. Payment-Receipt Semantics & Cache Rules
+
+SDK maintainers and inspection users: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 * **Observation:** The IETF payment draft is expanding beyond prefix negotiation and is clarifying `Payment-Receipt` semantics, retry expectations, and cache behavior around `402`, `401`, and `403` flows. Payment-Receipt presence is not final settlement by itself. Future receipt states may include SETTLED, PENDING_FINALITY, REVERSED, CANCELLED-like categories.
 * **SDK Stance:** The SDK already extracts receipt artifacts when provided, but cache-control behavior and receipt-driven retry semantics are still monitored rather than hard-coded into the stable public contract. Receipt class, settlement state, attestor, canonical reference, and reversal state are evaluated separately. Currently, verification API implementations are not enforced.

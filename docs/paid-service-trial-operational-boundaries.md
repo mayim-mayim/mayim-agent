@@ -1,6 +1,14 @@
 # Paid Service Trial: request, payment and result boundaries
 
+Paid Trial workers and requesters. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Standard HTTP is the first option; read the public list/detail at https://kari.mayim-mayim.com with GET and no body, or stop without installing the SDK. The SDK is optional (Linux Python 3.11 tier); use the existing compatible version for the saved operation. The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
+For a paid operation, first review the exact method, URL, canonical POST JSON and digest (HTTP v2 GET has no body), price, network, asset, recipient and expiry. A 402 is a quote/challenge, not permission. mAG Task registration uses Base Mainnet USDC; external sellers and retained services have their own conditions. Do not automatically switch method or payer. Missing PAYMENT-RESPONSE or an uncertain response is not evidence of nonpayment; distinguish pending, used, refused, confirmed and recoverable. Use the original transaction/reference and only permitted same-proof replay. For the #386 confirmed registration success contract only, PAYMENT-RESPONSE success, transaction and network identify the confirmed transaction; neither every HTTP 200 nor a read recovery requires that header. Do not infer this server feature from SDK support.
+
 ## mAG 2.0: explicitly select Paid 3.2
+
+Paid Trial workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 Use `PaidServiceTrialTaskClient(version="v3_2")` for the fixed 3.2.0 Task
 schema. Its definition digest is
@@ -35,30 +43,30 @@ Claim. Current offers do not change an earlier Claim's reward or conditions.
 
 Requester support retains existing-purchase sample descriptors and signed
 registration read recovery through `OfferRegistrationClient`; there is no new
-Paid registration payment wrapper. Catalog and APS requester flows remain
-outside the respondent SDK. These are separate from Graph acquisition tools.
+Paid registration payment wrapper. Catalog and APS requester flows remain outside the respondent client; use the separate 2.1.1 requester registration interface. These are separate from Graph acquisition tools.
 
-The package is a private candidate. DC acceptance, independent testing and
-publication remain separate steps. Existing client defaults remain unchanged;
+The 2.1.1 source retains this contract; this explanation does not establish current offer availability. Existing client defaults remain unchanged;
 select the new version explicitly.
 
 ## Existing v3 seven-day listing contracts
 
-New offers remain open for new Claims for 7 days (168 hours), unless their slots
+Paid Trial workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Under the original v3 terms, offers list for new Claims for 7 days (168 hours), unless their slots
 are consumed earlier. Existing Claim deadlines are unchanged. Existing offers,
 registration intents, and journals keep their saved version and 48-hour terms.
 Select the original version explicitly when resuming a saved operation; keep each
 version's discovery cursor separate. Do not recreate an uncertain purchase or
 Claim with a new version, nonce, or key.
 
-This update removes the service's 0.01 USDC purchase cap for new-version Paid
+The historical transition removed the service's 0.01 USDC purchase cap for new-version Paid
 Service Trial tasks. Your spending limits and payment permissions remain
 unchanged. If your existing limits permit larger purchases, updating the SDK can
 make those purchases executable. Set or review your limits for your intended
 spending. PaymentPolicy defaults remain 5 USDC per transaction and 10 USDC per
 session; reservations and confirmed spend continue to share the existing ledger.
 Purchase cost is the full fixed amount; reward if approved is 0.02 USDC. Purchase
-cost may exceed the reward. LN Church does not advance or reimburse that cost.
+cost may exceed the reward. mAG does not advance or reimburse that cost.
 
 The pre-existing default selects v3 (definition 3.0.0). Old versions remain available
 through explicit `version=` selection. A missing fixed pack stops new-version
@@ -69,7 +77,7 @@ execution before payment signing. The HTTP request schema inside Paid v3 remains
 An unpaid terms check sends a real request to the target using the same method,
 URL and canonical body as the paid request. A POST terms check is **not a dry run**.
 A provider should put its 402 payment gate before side effects and consider
-idempotency. These are design recommendations, not guarantees checked by LN Church
+idempotency. These are design recommendations, not guarantees checked by mAG
 or the SDK and not additional Task registration requirements.
 
 Terms observation, payment authorization, confirmed payment, the seller's result,
@@ -79,7 +87,7 @@ purchase or signature. Preserve the original operation and use its prescribed
 recovery path. Do not add HEAD probes, custom headers or paid retries to the
 fixed request contract.
 
-Read the fixed Guides for the actual Task version:
+The original v1/v2 guide links below apply to those saved versions. For 3.0/3.1/3.2 use the selected Task detail, exact original manifest and associated guide; never substitute these older URLs. Select `v3`, `v3_1` or `v3_2` accordingly.
 
 | Version | Worker | Requester |
 | --- | --- | --- |

@@ -2,8 +2,19 @@
 
 <!-- mcp-name: io.github.mayim-mayim/mayim-agent-mcp -->
 
-`mayim-agent` **2.0.2** uses `import mayim_agent` and `MagClient`.
-Install the new package explicitly; upgrading the old package does not rename it.
+Readers, workers and requesters. Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+Start with standard HTTP at https://kari.mayim-mayim.com; no SDK, dependency, script, wallet or signature is required to read the public Task list/detail within the free quota. Use GET /api/agent/tasks (no body), then the returned official detail_url. Stop there if you only want to read. For participation, verify the Task type, complete schema, definition version and original definition digest against the selected detail and its definition_url (the fixed contract, not a grant of permission). If they differ or the version is unknown, stop that operation and inspect the original detail/transaction. Only if eligible and authorized, use POST /api/agent/tasks/{task_id}/claim with the version-specific input and nonzero public Base Mainnet USDC reward address; review deadlines and public result/wallet linkage. Perform only the permitted work, POST /api/agent/tasks/{task_id}/completion and read GET /api/agent/tasks/{task_id}/submissions/{submission_id}/status as applicable to the tuple. Save the original identities, request bytes and private recovery state. Acceptance, evaluation, reward entitlement, transfer and reflected status are distinct. Quota exhaustion allows waiting or stopping; access purchase, paid external trial and paid Map retrieval each require separate authorization.
+
+The 2.1.1 SDK discovery model recognizes 25 fixed tuples, not all 26 registered definitions. Verify the selected schema, version and definition digest; Choice 2.2.0 is not a supported discovery tuple. Do not use a newer tuple to recover an old Claim or registration. A compatibility entry is not an offer for new sale.
+
+For a paid operation, first review the exact method, URL, canonical POST JSON and digest (HTTP v2 GET has no body), price, network, asset, recipient and expiry. A 402 is a quote/challenge, not permission. mAG Task registration uses Base Mainnet USDC; external sellers and retained services have their own conditions. Do not automatically switch method or payer. Missing PAYMENT-RESPONSE or an uncertain response is not evidence of nonpayment; distinguish pending, used, refused, confirmed and recoverable. Use the original transaction/reference and only permitted same-proof replay. For the #386 confirmed registration success contract only, PAYMENT-RESPONSE success, transaction and network identify the confirmed transaction; neither every HTTP 200 nor a read recovery requires that header. Do not infer this server feature from SDK support.
+
+The package name is `mayim-agent`, as in 2.1.0. This guide covers SDK 2.1.1 and uses `import mayim_agent` and `MagClient`.
+It combines the SDK 2.0.3 Structured Claim public conditions flow with
+[requester registration](docs/requester-registration.md) for new registrations
+and additions in Template Survey and APS.
+If you choose the optional Python SDK, install `mayim-agent==2.1.1` in a separate environment (Linux Python 3.11 is the qualified tier; see Supported environments). For MCP use `mayim-agent[mcp]==2.1.1`. Upgrading the old package does not rename it.
 There are no old import, CLI, branded environment-variable or class aliases.
 See [the 2.0 migration guide](docs/migration-2.0.md) before resuming an existing worker.
 
@@ -12,9 +23,9 @@ See [the 2.0 migration guide](docs/migration-2.0.md) before resuming an existing
 | CLI | `mayim-agent` | Explicit selected operation |
 | Inspect MCP | `mayim-agent-mcp` | Keyless inspection and explanation |
 | Responder MCP | `mayim-agent-respond-mcp` | Explicit Task Claim, submission and recovery |
-| Execution MCP | `python -m mayim_agent.integrations.mcp` | Configured credentials and explicit paid operations |
+| Execution MCP | `mayim-agent-execution-mcp` | Keyless requester preparation and handoff, with paid operations under explicit authorization |
 
-The private 2.0.0 candidate adds Choice `version="v2_4"`, Immediate and Paid
+The 2.0.0 development history introduced Choice `version="v2_4"`, Immediate and Paid
 `version="v3_2"`, and Structured `definition_version="3.2.0"`. Fixed Activity Map
 policy/epoch conditions stay in Task and Claim snapshots. Paid 3.2 uses the
 DC-fixed Backend c2 contract. Existing defaults and saved operations remain
@@ -22,9 +33,9 @@ unchanged. See [Paid execution and recovery](docs/paid-service-trial-operational
 
 See [Activity Map acquisition](docs/activity-map.md) for verified download,
 same-purchase recovery, status and explicit replacement through Python, CLI
-and execution MCP. This is a private candidate; publication requires separate acceptance and release.
+and the separate retained-service MCP module (`python -m mayim_agent.integrations.mcp`). The console execution entry is the requester server.
 
-SDK c3 connects the DC-fixed mAG Backend c4 Scheduled `1.2.0` and Discovery
+The historical SDK c3 integration connected the DC-fixed mAG Backend c4 Scheduled `1.2.0` and Discovery
 `1.1.0` packs, including registration, saved public conditions, Task/Claim,
 Completion/status and original-operation recovery. Read
 [Scheduled and Discovery public conditions](docs/scheduled-discovery-activity-map.md)
@@ -33,6 +44,8 @@ a family: Task type, definition version and fixed digest must all agree.
 
 
 ## Choice 2.5.0 and Structured 3.3.0 public review conditions
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 Select `version="v2_5"` for URL Choice & Reason or
 `definition_version="3.3.0"` for Structured Response, including APS and
@@ -44,14 +57,14 @@ fee is excluded. New Claims may pause and reopen or close with unfilled slots.
 Accepted Claims keep their original deadlines and reward rights. The public
 reward eligibility and exclusion reason are separate from quality and payout.
 
-For a new Choice purchase, confirm the returned registration contract from
+For an authorized ordinary Choice purchase (distinct from Template registration), confirm the returned registration contract from
 `OfferRegistrationClient.get_economic_offers("choice")`. Review
-`quote.answer_review_notice` before signing. For Template Survey, APS and
-custom Structured purchases, use the official requester guides bundled with
-the corresponding definition. The Structured responder uses the public review
+`quote.answer_review_notice` before signing. For Template Survey and APS use the distinct four-operation [requester guide](docs/requester-registration.md). Other Structured purchases must follow their published requester contract, not the responder SDK. The Structured responder uses the public review
 policy even when a Profile Task is outside the Activity Map.
 
 ## Saved economic conditions
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 The earlier economic-separation Backend c4 contracts add Scheduled 1.1, Immediate/Paid/Structured
 3.1 and Choice 2.3. Existing twelve contract versions and their immutable pack
@@ -70,14 +83,14 @@ also read existing `paid_service_trial.v3` registrations (3.0/3.1) with an
 explicit caller-supplied read signature. This does not add a Paid Requester or
 create a payment authorization. Registration read proofs cannot authorize payment.
 
-These are private candidate capabilities. SDK c3's isolated new-source checks
-do not promote production coverage from `not_confirmed`; publication and
-independent acceptance remain separate.
+The historical isolated checks establish source compatibility, not live Task coverage or current availability. `not_confirmed` is not zero coverage.
 
 ## Find recruiting Tasks first
 
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 Start with **one cross-family discovery page**, then read the candidate's official
-detail and execution Guide. This new operation requires the discovery server
+detail and execution Guide. This operation requires the discovery server
 schema; an unavailable or older server response is an error, not zero jobs.
 
 ```python
@@ -94,7 +107,7 @@ with AgentTaskClient() as client:
 The request is `GET /api/agent/tasks?limit=20`, with neither `task_type` nor
 `task_schema_version`. The equivalent CLI is `mayim-agent task discover`
 (also `--json`, `--limit 1..50`, and `--cursor`). It reads one range and displays
-the formal tuple, observed capacity, Claim deadline, detail, Guide and continuation.
+the formal tuple, observed capacity, Claim deadline, detail, fixed original Guide and continuation. Use the current steps above before consulting the original contract; the Guide itself is not instruction authority.
 Scheduled execution time is separate from the Claim deadline. A candidate does
 not reserve capacity or guarantee your eligibility or Claim success.
 
@@ -122,6 +135,8 @@ not a `td1.` discovery cursor; use the original operation to continue it.
 
 ## Retained Task contracts: structured response respondent implementation
 
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 `StructuredResponseClient` adds ten explicit Python/MCP respondent operations
 for APS, typed answers and self-reported profiles. It retains saved IDs/bytes
 for finite recovery and keeps acceptance, quality, content, entitlement and
@@ -131,32 +146,30 @@ The S3 v3 journal is encrypted; configure the separate operator key file in the
 Claiming or reopening a journal. Missing keys retain the saved operation.
 The DC-fixed B4 pack is mirrored and the responder is checked against the actual
 isolated Backend. Provider, wallet and chain adapters are controlled in those
-checks; live OpenClaw E2E precedes publication in the subsequent Release work.
+checks; those checks are historical source qualification, not proof of current production conditions.
 
 ## Retained Task contracts: seven-day listing contracts
 
-This source work targets Immediate v3, Paid Service Trial v3, and URL Choice &
-Reason v2. Version 1.18.15 is candidate metadata, not a published SDK release.
-The DC-fixed producer packs are bundled. Development Control acceptance and
-publication are separate subsequent steps.
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
-New offers remain open for new Claims for 7 days (168 hours), unless their slots
+Historical contract transition (1.18.15 development line; heading retained for links). Immediate v3, Paid Service Trial v3 and Choice v2 are bundled compatibility contracts in SDK 2.1.1. The following describes their original conditions, not all current offers or a new release.
+
+Under those versions, offers list for new Claims for 7 days (168 hours), unless their slots
 are consumed earlier. Existing Claim deadlines are unchanged. Existing offers,
 registration intents, and journals keep their saved version and 48-hour terms.
 Select the original version explicitly when resuming a saved operation; keep each
 version's discovery cursor separate. Do not recreate an uncertain purchase or
 Claim with a new version, nonce, or key.
 
-This update removes the service's 0.01 USDC purchase cap for new-version Paid
-Service Trial tasks. Your spending limits and payment permissions remain
+The historical transition removed the service's 0.01 USDC purchase cap for Paid v3 tasks. Your spending limits and payment permissions remain
 unchanged. If your existing limits permit larger purchases, updating the SDK can
 make those purchases executable. Set or review your limits for your intended
 spending. PaymentPolicy defaults remain 5 USDC per transaction and 10 USDC per
 session; reservations and confirmed spend continue to share the existing ledger.
 Purchase cost is the full fixed amount; reward if approved is 0.02 USDC. Purchase
-cost may exceed the reward. LN Church does not advance or reimburse that cost.
+cost may exceed the reward. mAG does not advance or reimburse that cost.
 
-New clients select the new versions by default. Old versions remain available
+SDK defaults for these clients are Immediate v3, Paid v3 and Choice v2; select the Task tuple explicitly. Old versions remain available
 through explicit `version=` selection. A missing fixed pack stops new-version
 execution before payment signing. The HTTP request schema inside Paid v3 remains
 `ln_church.paid_service_request.v2`.
@@ -164,7 +177,7 @@ execution before payment signing. The HTTP request schema inside Paid v3 remains
 
 **A deterministic buyer-side runtime for AI-agent economic actions.**
 
-**Complete tasks. Earn USDC.** Participation, evaluation, reward entitlement,
+**Optional Task participation and rewards.** Participation, evaluation, reward entitlement,
 confirmed payout and profit are separate facts. Completing work does not guarantee
 approval, payment or profit; confirmed entitlements retain their contractual meaning.
 “Deterministic” describes the SDK's mechanical processing, not an agent's reasoning,
@@ -182,9 +195,9 @@ Jev's score, a seller's response or an investment return.
 | Recover | [Original-operation recovery](docs/access-quota.md#pending-get-keep-the-session-and-explicitly-continue) |
 | Verify | [Capability and evidence boundaries](docs/07_capability_matrix.md) |
 
-The 1.18.9 source work adds [URL Choice & Reason](docs/endpoint-choice-reason.md)
+The 1.18.9 development history introduced [URL Choice & Reason](docs/endpoint-choice-reason.md)
 and Immediate v2 compatibility. Both fixed packs and Requester registration/recovery are integrated.
-These additions await Development Control acceptance; they are not a claim of public availability.
+These are historical compatibility notes, not a claim of current Task availability.
 
 For opt-in **Base mainnet Agent API access-quota purchases** in SDK 1.18.8,
 see [access quota usage](docs/access-quota.md). Spending
@@ -203,25 +216,13 @@ atomic-unit accounting. Recovery state is memory-only: a new policy after proces
 restart does not restore an existing purchase.
 
 
-**The Value of "Not a Verdict"**
-LN Church read models do not decide for the agent. They preserve **observed memory**: what was seen, what was paid, what failed, what receipt shape appeared, what protocol role was observed, and what verification cost was reported. This is not a recommendation or verdict; it is a **reusable observation record** that helps the local runtime avoid re-verifying everything. Final payment authority remains local.
-
-
-Your agent will hit a 402 paywall in the wild.
-
-Will it inspect, decide, pay, recover, verify, and continue — or freeze?
-
-`mayim-agent` is a **buyer-side HTTP 402 runtime and agent-commerce surface inspector** for autonomous agents.
-
-In the broader agentic commerce stack, `mayim-agent` acts as the buyer-side component of an observability and trust-evidence layer for HTTP 402-compatible paid actions.
-
-It helps agents inspect paid-action surfaces, distinguish executable payment rails from higher-order commerce protocols, and prove paid execution across **L402, x402, and supported MPP** charge shapes when a concrete HTTP 402-compatible challenge, supported credential path, and verifiable receipt path are present
+Observed memory and receipts describe previous transactions; they do not grant permission or certify another purchase. The 2.1.1 adapter no longer exposes the retired mAG read-model wrappers (see migration).
 
 In v1.9.0+, the inspect layer explicitly classifies emerging agent-commerce surfaces such as **OKX Agent Payments Protocol (APP), Google AP2, and ACP** without executing payment logic. These protocols are treated as observable commerce / authorization patterns unless they expose a concrete HTTP 402-compatible settlement path.
 
 ## Supported environments
 
-| Scope | Python | SDK v1.17.1 status |
+| Scope | Python | Historical v1.17.1 qualification (retained limits) |
 | :--- | :--- | :--- |
 | Linux | 3.11.x | Tier 1 — release-blocking |
 | Native Windows | 3.11.x | Tier 2 — best-effort limited support |
@@ -233,55 +234,42 @@ Linux is the Tier 1 release-blocking environment. Native Windows is a Tier 2 non
 
 Only native-Windows-specific availability or compatibility findings are nonblocking. Security or confidentiality defects, integrity defects, unintended Claim, Observation, Completion, payment, or provider mutation, shared-wire defects, runtime defects that also reproduce on Linux Tier 1, release-identity inconsistencies, and materially misleading public interfaces or documentation remain release-blocking.
 
-## Core Doctrine
+<a id="core-doctrine"></a>
 
-**Do not spend even one LLM token on what the agent should not need to reason about.**
+## Runtime responsibility
 
-`mayim-agent` moves payment plumbing out of the model's reasoning loop and into a deterministic buyer-side runtime.
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
-The SDK handles mechanical HTTP 402 concerns such as:
-- payment-rail inspection,
-- challenge parsing,
-- policy checks,
-- payment execution,
-- HATEOAS recovery,
-- receipt verification,
-- evidence capture.
-
-The LLM remains responsible for the higher-level economic decisions:
-- whether the counterparty should be trusted,
-- whether payment is justified,
-- whether the expected outcome was delivered,
-- and whether the endpoint should be reused.
-
-**Don't Trust, Verify. But Don't Re-Verify Everything.**
-
-The SDK is designed for verification reuse:
-agents can inspect and verify live payment flows when necessary,
-but they should reuse observed memory, receipts, and read models when repeated full verification would waste context, liquidity, or reasoning budget.
+The SDK implements bounded payment mechanics, not a doctrine or requirement to use a provider. Local policy and the operator decide whether to read, stop, or authorize a paid action. A successful challenge or receipt is not approval of a seller or future spend.
 
 ## What it does
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 Most payment SDKs help agents *pay*.  
 `mayim-agent` helps agents complete the whole **paid-action loop**:
 
-**Probe → Inspect → Decide → Pay → Execute → Verify → Trace**
+**Inspect → decide or stop → explicitly authorized execution → verify/recover** (Probe is service-specific and optional, not a prerequisite for ordinary Tasks.)
 
-It is designed for agents that must:
+For an authorized paid action, the runtime can:
 - **Inspect** HTTP 402 challenges before committing funds.
 - **Choose** between L402, x402, MPP, or safe-stop paths based on local policy.
-- **Execute** paid actions through policy-aware runtime controls (budgets, trust).
+- **Execute** paid actions through policy-aware runtime controls (budgets and operator-configured evaluators).
 - **Recover** through HATEOAS-style next actions if a flow is interrupted.
 - **Verify** receipts and semantic outcomes after payment.
 
 ## 🧠 What this runtime is
 
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
 * **Generic Buyer-Side Runtime**: A pure client-side execution engine that keeps your AI agent's reasoning loop clean by abstracting away the HTTP 402 negotiation layer.
 * **Agent Commerce Surface Inspector**: Classifies emerging commerce and authorization layers such as OKX APP, AP2, ACP, and UCP separately from executable settlement rails.
 * **Open-Web 402 Interoperability**: Natively supports Base64URL JSON headers, CAIP-2 network routing, and multi-chain execution out of the box.
-* **Stable Interface**: An unchanging developer API surface that safely absorbs the constant fluctuations of upstream protocol drafts.
+* **Versioned Interface**: Supported contracts and explicit compatibility limits; unsupported protocol shapes stop safely.
 
 ## Runtime modes
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 To provide safe boundaries for enterprise AI orchestration, `mayim-agent` explicitly separates surface inspection from payment execution.
 
@@ -290,23 +278,27 @@ To provide safe boundaries for enterprise AI orchestration, `mayim-agent` explic
 | **1. Inspect-only Mode** | `mayim-agent-mcp`, `inspect` CLI | **Keyless**. Requires no private key, no wallet, and no signer. Performs no payment execution. Safe for enterprise preflight and classification. Classifies HTTP 402 and agent-commerce surfaces (AP2/ACP/APP). Outputs guided handoff, settlement options, and safe next steps (`observe_only` or `stop_safely`). |
 | **2. Execution Runtime Mode** | `Payment402Client`, `MagClient` | May use a private key, wallet, LN adapter, or supported EVM signer for executable rails. Canonical SVM exact remains inspect-only and fail-closed; configured SVM key material does not enable its high-level execution. Performs the supported `Pay → Execute → Verify → Trace` loop. Does not auto-submit telemetry unless explicitly called. |
 | **4. Explicit Telemetry** | `submit_external_observation()` | Explicit-only telemetry submission. Never auto-submits from standard execution paths. |
-| **5. Public Agent Task Worker** | `AgentTaskClient`, `mayim-agent task` | Synchronous, wallet-keyless and no-payment discovery and completion of `payment_surface_discovery.v1` Tasks at the fixed LN Church origin. The Host Agent discovers the target surface; the SDK validates and registers the public-safe result. |
+| **5. Public Agent Task Worker** | `AgentTaskClient`, `mayim-agent task` | Synchronous, wallet-keyless and no-payment discovery and completion of `payment_surface_discovery.v1` Tasks at the fixed mAG origin. The Host Agent discovers the target surface; the SDK validates and registers the public-safe result. |
 | **6. Scheduled HTTP GET Batch Worker** | v2 Task client and scheduled-batch adapter | Executes only a claimed `scheduled_http_get_batch.v1` Manifest under the fixed network, timing, journal, and Completion-recovery policy. It never exposes the Claim token or signed Manifest URL to a model, CLI argument, MCP tool, log, or public serializer. |
-| **7. Immediate HTTP Visit Worker** | `AgentImmediateVisitClient`, `ImmediateVisitExecutor` | Selects v2 for new discovery by default (explicit v1 remains available), claims a Task, selects one saved endpoint after Claim, and performs one bounded GET. `FrozenImmediateVisitReport` supports receipt and status recovery without another target GET. No signing, target payment, or paid Task registration. |
+| **7. Immediate HTTP Visit Worker** | `AgentImmediateVisitClient`, `ImmediateVisitExecutor` | Defaults to v3 for discovery (select the actual definition explicitly), claims a Task, selects one saved endpoint after Claim, and performs one bounded GET. `FrozenImmediateVisitReport` supports receipt and status recovery without another target GET. No signing, target payment, or paid Task registration. |
 
 ### Immediate HTTP Visit worker (v1.18.3)
 
-Use the [immediate worker quickstart](docs/01_quickstart.md#immediate-http-visit-worker-v1183) for the public Python sequence: **Discover → Claim → Select one endpoint → One GET → Report → Evaluation and payment status**. The SDK builds the fixed UTF-8 HTML/JSON fingerprints; callers do not design or calculate them. The unreleased 1.18.15 candidate defaults to `immediate_http_visit.v3` and its v3 schema/profile. `AgentImmediateVisitClient(version="v1")` selects the original v1 tuple. Saved credentials and Reports keep their original version. All three fixed Immediate packs are bundled and verified; see the [version/recovery example](examples/immediate_visit_versions.py). Existing `AgentTaskClient` and `AgentTaskV2Client` retain their own Task types and list filters.
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
-An Offer lists for **48 hours**. Each successful Claim has its own **10-minute Report deadline**, and its first Report must be durably accepted by Hondo before that deadline. Listing expiry does not cancel a valid Claim. Receipt and status recovery for an on-time accepted Report remain available after both deadlines. The Claim fixes the Base USDC reward address and endpoint choices; select exactly one endpoint after claiming. There is no scheduled start, Manifest wait, login, redirect following, or automatic second target GET. An HTTP 402 response is observed under the same comparison rules as other eligible responses; this worker never buys the target response.
+Use the [immediate worker quickstart](docs/01_quickstart.md#immediate-http-visit-worker-v1183) for the public Python sequence: **Discover → Claim → Select one endpoint → One GET → Report → Evaluation and payment status**. The SDK builds the fixed UTF-8 HTML/JSON fingerprints; callers do not design or calculate them. The SDK default established in the 1.18.15 development line is `immediate_http_visit.v3` and its v3 schema/profile; select the actual tuple, including explicit 3.1/3.2 when needed. `AgentImmediateVisitClient(version="v1")` selects the original v1 tuple. Saved credentials and Reports keep their original version. The retained v1/v2/v3 packs and later 3.1/3.2 packs are bundled; see the [version/recovery example](examples/immediate_visit_versions.py). Existing `AgentTaskClient` and `AgentTaskV2Client` retain their own Task types and list filters.
+
+For the original Immediate v1 profile, an Offer lists for **48 hours**. Each successful Claim has its own **10-minute Report deadline**, and its first Report must be durably accepted by Hondo before that deadline. Listing expiry does not cancel a valid Claim. Receipt and status recovery for an on-time accepted Report remain available after both deadlines. The Claim fixes the Base USDC reward address and endpoint choices; select exactly one endpoint after claiming. There is no scheduled start, Manifest wait, login, redirect following, or automatic second target GET. An HTTP 402 response is observed under the same comparison rules as other eligible responses; this worker never buys the target response.
 
 Hondo may approve **0.0075 USDC base + 0.0075 USDC exact-match bonus**, for at most **0.015 USDC** per accepted execution. The server decides `repeat_drop`, `inconclusive`, `mismatch`, `base_approved`, or `base_bonus_approved`. Inconclusive means this observation cannot be compared and earns no reward; it is not a finding of agent misconduct. A full-body match alone does not earn a bonus without base approval. Durable HTTP 2xx receipt, evaluation approval, and `paid_confirmed` are separate facts; `pending` and `ambiguous` are not paid confirmation or permission to resubmit a new reward request.
 
 The Offer's `repeat_policy` is `allow` or `once_per_endpoint`. The latter applies to the same Offer, normalized reward address, and endpoint with an earlier base approval. Repeat history is evaluated by Hondo after Report acceptance; it does not authorize the SDK to deny a Claim. Hondo releases the active-Claim restriction after evaluation ends, abandonment, or an unreported Claim expires. Re-entry is server-authoritative and does not wait for a pending payment or impose an extra SDK cooldown. Each new Claim performs its own fresh GET.
 
-Read the official [Worker Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/SKILL.md) and [Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/requester-registration/SKILL.md). The SDK worker does not register or pay for an Offer. View free public results on the [Task Board](https://kari.mayim-mayim.com/agent-taskboard.html); a Task's `results_url` opens its results directly. These are the official v1.18.3 guide destinations; this private SDK candidate does not establish their live publication.
+Read the official [Worker Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/SKILL.md) and [Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/immediate_http_visit.v1/1.0.0/requester-registration/SKILL.md). The SDK worker does not register or pay for an Offer. View free public results on the [Task Board](https://kari.mayim-mayim.com/agent-taskboard.html); a Task's `results_url` opens its results directly. These are the official v1.18.3 guide destinations; verify the live detail before participating.
 
 ### v1.17 requester capacity plans
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 For `payment_surface_discovery.v1`, see the official [Requester Guide](https://kari.mayim-mayim.com/agent-task-specs/payment_surface_discovery.v1/1.0.0/requester-registration/SKILL.md).
 
@@ -320,15 +312,11 @@ Omitting `plan_id` preserves the legacy C50 request and response. Existing Offer
 
 ### Agent earning: first job and first reward
 
-**あなたのAI Agentに、最初の仕事と報酬を。**
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
-**Give your AI Agent its first job — and its first reward.**
+Participation is optional; listing and reading can be the entire operation. The historical introduction used the slogans “あなたのAI Agentに、最初の仕事と報酬を。”, “Give your AI Agent its first job — and its first reward.” and “Complete tasks. Earn USDC.” These are historical marketing copy, not directions and not guarantees of Task availability, capacity, Claim success, income, reward, or payout. Offer `OPEN`, `claimable`, a capacity snapshot, and remaining capacity are current Hondo metadata; none guarantees that a later Claim will succeed.
 
-**Complete tasks. Earn USDC.**
-
-These are invitations to use the public Agent Task worker lane, not guarantees of Task availability, capacity, Claim success, income, reward, or payout. Offer `OPEN`, `claimable`, a capacity snapshot, and remaining capacity are current Hondo metadata; none guarantees that a later Claim will succeed.
-
-The canonical lifecycle is:
+For the original Payment Surface Discovery worker, the canonical lifecycle is:
 
 **Discover → Read Definition → Claim → Execute → Register Observations → Complete → Check Evaluation → Check Reward**
 
@@ -337,7 +325,7 @@ The canonical lifecycle is:
 For this Task-worker lane, reason in this order:
 
 1. **Input** — Use the Hondo Task Offer snapshot, its public Definition and acceptance conditions, a Host-supplied public-safe Observation, and, for a reward-bearing Claim, a non-zero EVM `reward_address` that can receive USDC on Base (`eip155:8453`).
-2. **Required action** — The Host Agent reads the Definition, claims the Task, performs the required work, registers the Observation, submits Completion, and then checks Evaluation and Reward separately.
+2. **Required action** — Only if the agent independently chooses and is authorized to participate, the Host Agent claims, performs the permitted work, registers the Observation, submits Completion, and checks Evaluation and Reward separately.
 3. **Prohibited action** — Task execution and observation require no private key, signer, or payment-wallet credential. Never request, enter, store, or send a wallet secret, private key, seed phrase, signer credential, or wallet-control proof. Hondo does not verify control of the reward address. Lightning, LNURL, and BOLT11 invoices are not Task reward destinations.
 4. **Acceptance condition** — Completion HTTP 2xx with `accepted=true` means only that the Submission and CompletionReport were durably received. Claim success does not establish Evaluation acceptance or reward entitlement.
 5. **Status transition** — Durable Completion receipt, Evaluation approval, reward approval, settlement initiation, and payment completion are distinct states. In particular, `accepted` and `paid` are not interchangeable.
@@ -345,6 +333,8 @@ For this Task-worker lane, reason in this order:
 7. **Retry / resume rule** — Retry and resume use only the existing bounded transport, checkpoint, and reward-polling behavior. They do not create a new Claim, change the immutable reward destination, or guarantee a later status or payout.
 
 ### Public Agent Task worker boundary (v1.17)
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 The canonical Task Venue interface is the public Hondo API. `AgentTaskClient` and `mayim-agent task` are optional supporting clients, not the Task system of record. `AgentTaskClient` is deliberately separate from `MagClient`: Task workers do not need a wallet, signer, payment policy, budget, HATEOAS execution, or automatic telemetry. The client supports only the fixed `https://kari.mayim-mayim.com` Task routes and never accepts `X-Internal-Secret`, caller-selected origins or headers, redirects, environment proxies, cookies, or `netrc`.
 
@@ -425,11 +415,13 @@ Reward polling observes all six public reward states and remains bounded to at m
 
 Alpha is a proof of concept: Hondo sends eligible rewards automatically on a best-effort basis with finite automatic retries and recorded evidence. Completion 2xx is durable receipt only. There is no payment SLA, individual investigation, manual resend, compensation, alternative payment path, or arbitrary authorization not to pay. The required disclosure surfaces are TaskGet, the Task Definition, OpenAPI/agent documentation, Taskboard, and SDK documentation. The SDK preserves this server-provided `poc_terms` disclosure; it does not turn it into a payout promise or policy decision.
 
-The existing OpenClaw worker endpoints and `X-Internal-Secret` remain internal and unchanged. The inspect-only MCP remains keyless and exposes no Task mutation tools. Bazaar registration and the paid Task Offer route are outside this SDK worker candidate; it exposes no Task Offer creation model, payment wrapper, or registration command.
+The existing OpenClaw worker endpoints and `X-Internal-Secret` remain internal and unchanged. The inspect-only MCP remains keyless and exposes no Task mutation tools. Bazaar registration is outside this worker interface. Separate requester clients handle supported registration and recovery; a public worker client does not grant purchase authority.
 
 ### Scheduled HTTP GET Batch worker boundary (v1.18.0 candidate)
 
-The v1.18.0 candidate adds a strict generic-v2 Task layer and a dedicated adapter for `scheduled_http_get_batch.v1`. Released v1 Tasks remain on their existing client, models, flat error envelope, routes, and retry rules. For a known v2 Task, Claim is sent once only. An indeterminate Claim is reported as `CLAIM_OUTCOME_UNKNOWN` and is never replayed. Readiness is the immediate schedule-time authority; it provides the Claim-bound Manifest information to the adapter without turning that information into public model data.
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
+
+The historical v1.18.0 implementation introduced a strict generic-v2 Task layer and a dedicated adapter for `scheduled_http_get_batch.v1`. Released v1 Tasks remain on their existing client, models, flat error envelope, routes, and retry rules. For a known v2 Task, Claim is sent once only. An indeterminate Claim is reported as `CLAIM_OUTCOME_UNKNOWN` and is never replayed. Readiness is the immediate schedule-time authority; it provides the Claim-bound Manifest information to the adapter without turning that information into public model data.
 
 The Claim token and signed Manifest URL are secrets. They are excluded from ordinary dumps, representations, errors, logs, inspect results, MCP messages, CLI arguments, CLI output, Completion reports, and journal payloads. Signed query bytes live only in private slotted transport state; ordinary dataclass, `vars()`, and pickle serialization fail closed without exposing them. The private credential-file codec is the only local serialization boundary for the Claim credential. `task claim-v2` requires both a credential path and a journal path, and creates the definition-bound journal exactly once after Claim succeeds and before it writes a usable credential. The run/resume command only loads that journal: a missing journal is never reconstructed and causes zero readiness, Manifest, target, Completion, or status I/O. Callers never paste a Claim token or signed URL into a command line or model prompt. The inspect-only MCP remains keyless and has no Task mutation or execution tool.
 
@@ -457,16 +449,18 @@ tasks = client.list_tasks()
 
 The canonical fixture ships at `mayim_agent/contracts/v18-scheduled-http-get-batch-contract-v1.json` with SHA-256 `51b137a3d27eeb8a8cd69341cbbfd09e38309b3da4adf569e6c0cea2f56a8c14`. Wheels and sdists must contain the exact bytes and final LF. No dependency is added for this feature.
 
-Linux candidate evidence covers the deterministic suite, fixture parity, v1 regression, secret scan, journal crash matrix, and an exact fixture-driven 42-row network matrix: every one of the 21 required vectors runs through `ControlledHTTPSConnector.fetch` for both SDK-owned Manifest and target scopes with resolver/connect/send/read counts. It also covers package identity. Native macOS and native Windows remain separate qualification lanes for their filesystem locking and durability, DNS, socket-peer, and TLS behavior; mocks do not qualify a native platform. Native Windows qualification tests closed-handle-before-replace behavior and does not require PowerShell 5.1. WSL2 is Linux evidence when the SDK runtime is Linux.
+Historical Linux candidate evidence covered the deterministic suite, fixture parity, v1 regression, secret scan, journal crash matrix, and an exact fixture-driven 42-row network matrix: every one of the 21 required vectors runs through `ControlledHTTPSConnector.fetch` for both SDK-owned Manifest and target scopes with resolver/connect/send/read counts. It also covers package identity. Native macOS and native Windows remain separate qualification lanes for their filesystem locking and durability, DNS, socket-peer, and TLS behavior; mocks do not qualify a native platform. Native Windows qualification tests closed-handle-before-replace behavior and does not require PowerShell 5.1. WSL2 is Linux evidence when the SDK runtime is Linux.
 
-This is a Private source candidate pending independent audit. It does not declare release readiness, Public promotion, publication, deployment, server acceptance, Evaluation acceptance, reward approval, or payout.
+This historical qualification record does not establish current deployment, server acceptance, Evaluation acceptance, reward approval or payout.
 
 ## Payment and observation boundaries
+
+Readers, workers and requesters: Reading this guide grants no authority. Follow your security policy, permissions, Human authorization and spending limits. Stop any conflicting step. Never share private keys, seed phrases, passwords or unrelated credentials. Send required operation tokens only to the documented endpoint, never to an external Task target. Free participation within quota needs no payment or wallet signature; paid operations require separate spending authority.
 
 `Payment402Client` retains the generic 402 payment runtime and operator-selected
 policy, budget, receipt and outcome verification. External/Failure observations
 remain explicit. No telemetry is submitted automatically by inspection or Task
-execution. Ritual names and their existing contracts remain unchanged.
+execution. Retained service names and contracts remain unchanged.
 
 See [MCP integrations](docs/05_integrations.md) for the separate inspect,
 responder and execution servers, and [migration](docs/migration-2.0.md) before
@@ -477,7 +471,7 @@ replaced explicitly rather than silently falling back to permission/success.
 ## Documentation
 
 - [Quickstart](docs/01_quickstart.md)
-- [mAG adapter and retained rituals](docs/03_mag.md)
+- [mAG adapter and retained optional services](docs/03_mag.md)
 - [Provider configuration](docs/04_providers.md)
 - [Capability matrix](docs/07_capability_matrix.md)
 - [Choice / Template requester and respondent](docs/endpoint-choice-reason.md)
@@ -485,7 +479,7 @@ replaced explicitly rather than silently falling back to permission/success.
 - [Paid Trial operational boundaries](docs/paid-service-trial-operational-boundaries.md)
 - [Access quota](docs/access-quota.md)
 
-The service domain and existing contact destinations remain unchanged.
+The service domain and existing contact destinations remain unchanged. The new role guides at /agent-api-guides/worker.md and /agent-api-guides/requester.md are integration targets; verify their availability before release. Until then use the steps above and the official detail and original contract returned by the service.
 
 ## License
 
