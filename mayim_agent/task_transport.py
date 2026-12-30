@@ -353,6 +353,15 @@ class TaskTransportResponse:
         self._data = sanitized
         self._claim_token = claim_token
 
+    @classmethod
+    def _from_public_read(cls, status_code, projected):
+        """Only the finite official-read projection enters this response."""
+        response = cls.__new__(cls)
+        response.status_code = status_code
+        response._data = projected
+        response._claim_token = None
+        return response
+
     @property
     def data(self) -> Dict[str, Any]:
         """Return a copy of the non-secret response mapping."""
@@ -1560,6 +1569,19 @@ class TaskTransport:
                     status, response_headers, content
                 )
                 if status in _EXPECTED_SUCCESS_STATUSES[operation]:
+                    if operation == "detail" or (operation == "list" and normalized_params.get("task_type") == TASK_TYPE_PAYMENT_SURFACE_DISCOVERY):
+                        from ._public_task_read import discovery_transport_data
+                        try:
+                            projected = discovery_transport_data(
+                                data, detail=operation == "detail",
+                                version='1.1.0' if normalized_params.get('task_schema_version') else '1.0.0',
+                                limit=normalized_params.get('limit', 20),
+                                cursor=normalized_params.get('cursor'))
+                        except (ValueError, KeyError, TypeError):
+                            raise TaskTransportError(
+                                "TASK_RESPONSE_INVALID", request_bytes_sent=True
+                            ) from None
+                        return TaskTransportResponse._from_public_read(status, projected)
                     return TaskTransportResponse(status, data)
                 if 200 <= status <= 299:
                     raise TaskTransportError(

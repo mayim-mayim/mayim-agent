@@ -1,6 +1,7 @@
 """Explicit fourth-family Task client; status-first bounded same-report recovery."""
 from __future__ import annotations
 
+from . import _public_task_read as pr
 from .access_quota import AccessQuotaPolicy, AccessQuotaError
 
 import os
@@ -54,18 +55,20 @@ class PaidServiceTrialTaskClient:
     @_public_boundary
     def list_tasks(self,limit: int=25,cursor: Any=None) -> PaidServiceTrialTaskPage:
         c.positive_bound(limit,'limit',integer=True,maximum=50)
-        page=model_for('page',self.version).model_validate(self._transport.list_tasks(limit=limit,cursor=cursor))
-        if len(page.tasks)>limit:
-            raise ValueError
-        for task in page.tasks:self._definition(task)
-        return page
+        payload=self._transport.list_tasks(limit=limit,cursor=cursor)
+        data=pr.page_parts(payload,'ln_church.agent_task_page.paid_service_trial.'+self.version,limit=limit,cursor=cursor)
+        data['tasks']=[self._public_row(t) for t in data['tasks']]
+        return pr.parse(model_for('page',self.version),data)
+
+    def _public_row(self,value,task_id=None):
+        version={'v1':'1.0.0','v2':'2.0.0','v3':'3.0.0','v3_1':'3.1.0','v3_2':'3.2.0'}[self.version]
+        kind='paid_service_trial.'+('v3' if self.version.startswith('v3') else self.version)
+        return pr.task_data(model_for('task',self.version),value,kind,version,task_id=task_id)
 
     @_public_boundary
     def get_task(self,task_id: str) -> PaidServiceTrialTask:
-        task=model_for('task',self.version).model_validate(self._transport.get_task(c.validate_task_id(task_id)))
-        if task.task_id!=task_id:
-            raise ValueError
-        return self._definition(task)
+        data=self._public_row(self._transport.get_task(c.validate_task_id(task_id)),task_id)
+        return pr.parse(model_for('task',self.version),data)
 
     @_public_boundary
     def claim_task(self,task_id: str,agent_id: str,reward_address: str,*,idempotency_key: str) -> PaidServiceTrialClaim:

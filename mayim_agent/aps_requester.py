@@ -6,6 +6,7 @@ import secrets
 
 from . import requester_registration_contract as c
 from ._contract_schema import validate, validate_atomic_amount
+from ._product_response import fields as response_fields, project
 
 BASE = "/api/agent/aps"
 PREPARE = BASE + "/preparations"
@@ -51,7 +52,7 @@ def prepare(client, draft, timeout):
             preparation_token=draft.preparation_request["preparation_token"]), timeout)
     else:
         value = draft.preparation
-    c.exact(value, ("schema_version", "preparation_id", "state", "input_digest", "retry_after_ms", "warnings"),
+    value = response_fields(value, ("schema_version", "preparation_id", "state", "input_digest", "retry_after_ms", "warnings"),
             ("preview", "error"))
     c.require(value["schema_version"] == "ln_church.aps_preparation.v2"
               and value["state"] in {"READY", "PREPARING", "FAILED"}
@@ -65,23 +66,27 @@ def prepare(client, draft, timeout):
         c.require(all(value[key] == draft.preparation[key] for key in ("preparation_id", "input_digest")))
     draft.warnings = warnings_value(value["warnings"], value["input_digest"], draft)
     if value["state"] == "READY":
-        preview = value["preview"]
+        preview = _preview(value["preview"])
+        value["preview"] = preview
         c.require(preview["selections"] == draft.input["selections"]
                   and preview["target"] == draft.input["target"]
                   and preview["preparation_input_digest"] == value["input_digest"]
                   and preview["preparation_profile_id"] == "aps-preparation.v3")
         c.match(preview["preview_revision"], r"[a-f0-9]{64}")
+    value["warnings"] = draft.warnings
     draft.preparation = value
     draft.phase = value["state"]
 
 
 def warnings_value(value, digest, draft):
-    c.exact(value, ("profile_id", "input_digest", "checks"))
+    value = response_fields(value, ("profile_id", "input_digest", "checks"))
     c.require(value["profile_id"] == "aps-input-warnings.v1" and value["input_digest"] == digest)
-    checks = c.exact(value["checks"], ("english", "blind"))
+    checks = response_fields(value["checks"], ("english", "blind"))
+    value["checks"] = checks
     blind = any(item["kind"] == "BLIND" for item in draft.input["selections"])
     for name, check in checks.items():
-        c.exact(check, ("state", "p", "error_code"))
+        check = response_fields(check, ("state", "p", "error_code"))
+        checks[name] = check
         state = check["state"]
         states = ("pending", "completed", "failed") if name == "english" or blind else ("not_applicable",)
         c.require(state in states)
@@ -102,7 +107,7 @@ def check_warnings(client, draft, timeout):
         schema_version="ln_church.aps_preparation_warning_request.v1",
         preparation_id=draft.preparation["preparation_id"],
         preparation_token=draft.preparation_request["preparation_token"]), timeout)
-    c.exact(value, ("schema_version", "preparation_id", "input_digest", "warnings"))
+    value = response_fields(value, ("schema_version", "preparation_id", "input_digest", "warnings"))
     c.require(value["schema_version"] == "ln_church.aps_preparation_warnings.v1"
               and value["preparation_id"] == draft.preparation["preparation_id"]
               and value["input_digest"] == draft.preparation["input_digest"])
@@ -112,6 +117,43 @@ def check_warnings(client, draft, timeout):
 
 def _validate_renewal_error(body):
     c.aps_schema("error", body)
+
+
+def _preview(value):
+    root = c._aps_contract()
+    req = root["$defs"]["prepare_request"]["properties"]
+    out = response_fields(value, ("preview_revision", "target", "selections", "context_id"),
+                 ("preparation_input_digest", "preparation_profile_id"))
+    for key in ("target", "selections"):
+        out[key] = project(req[key], out[key], root=root)
+    c.identifier(out["context_id"])
+    c.match(out["preview_revision"], r"[a-f0-9]{64}")
+    return out
+
+
+def _quote_response(value):
+    root = c._aps_contract()
+    props = root["$defs"]["quote_response"]["properties"]
+    required = ("schema_version", "quote_id", "quote_token", "state", "expires_at",
+                "study_id", "context_id", "economic_terms", "economic_terms_revision",
+                "economic_terms_digest", "task_definition_version", *c.POLICY_FIELDS)
+    result = {key: project(props[key], item, root=root)
+              for key, item in response_fields(value, required).items()}
+    result["preview"] = _preview(value["preview"])
+    if type(value["reservations"]) is not list or type(value["profile_groups"]) is not list:
+        raise ValueError("Invalid quote groups.")
+    result["reservations"] = [response_fields(item, ("reservation_key", "kind", "source_snapshot_id"))
+                              for item in value["reservations"]]
+    # Only the presence of a selected profile group is used. Do not copy group data.
+    result["profile_groups"] = [None] if value["profile_groups"] else []
+    price = response_fields(value["pricing"], ("currency", "network", "base_fee_atomic", "unit_fee_atomic",
+                   "total_atomic", "research_count", "profile_group_count", "capacity_per_task"))
+    for key in ("base_fee_atomic", "unit_fee_atomic", "total_atomic"):
+        validate_atomic_amount(price[key], allow_zero=key == "base_fee_atomic")
+    for key in ("research_count", "profile_group_count", "capacity_per_task"):
+        c.require(type(price[key]) is int and 0 <= price[key] <= 9007199254740991)
+    result["pricing"] = price
+    return result
 
 
 def quote(client, draft, timeout, renewal=None):
@@ -132,7 +174,7 @@ def quote(client, draft, timeout, renewal=None):
                                renewal_of_quote_id=c.identifier(renewal), quote_request=body)
         value = c.request_json(client, QUOTE_RENEWALS, renewal_request, timeout,
                                error_validator=_validate_renewal_error)
-    c.aps_schema("quote_response", value)
+    value = _quote_response(value)
     c.require(value["state"] == "QUOTED" and value["quote_id"] != renewal
               and c.timestamp(value["expires_at"]) > client._clock()
               and value["preview"]["preview_revision"] == preview["preview_revision"]
@@ -145,19 +187,9 @@ def quote(client, draft, timeout, renewal=None):
     if draft.kind == "aps_add":
         c.require(value["study_id"] == inp["source_study_id"])
     c.identifier(value["quote_id"])
-    price = c.exact(value["pricing"], ("currency", "network", "base_fee_atomic", "unit_fee_atomic",
-                                      "total_atomic", "research_count", "profile_group_count", "capacity_per_task"))
-    terms = inp["economic_terms"]
-    validate_atomic_amount(price["total_atomic"])
-    n, g = len(value["reservations"]), len(value["profile_groups"])
+    price = value["pricing"]
     c.require(price["currency"] == "USDC" and price["network"] == "eip155:8453"
-              and type(price["research_count"]) is int and price["research_count"] == n == len(inp["selections"])
-              and type(price["profile_group_count"]) is int and price["profile_group_count"] == g
-              and bool(g) == inp["profile_selected"]
-              and price["capacity_per_task"] == terms["capacity_total"]
-              and price["unit_fee_atomic"] == terms["registration_amount_atomic"]
-              and price["base_fee_atomic"] == terms["base_fee_atomic"]
-              and int(price["total_atomic"]) == int(terms["base_fee_atomic"]) + (n + g) * int(price["unit_fee_atomic"]))
+              and bool(value["profile_groups"]) == inp["profile_selected"])
     c.require([(r["reservation_key"], r["kind"], r["source_snapshot_id"]) for r in value["reservations"]]
               == [(s["reservation_key"], s["kind"], s.get("source_snapshot_id")) for s in inp["selections"]])
     purchase = purchase_body(value)
@@ -316,4 +348,15 @@ def read(client, kind, resource, view, signer, query, timeout):
         c.require(value["visibility"] == "PURCHASER", "APS_READ_MISMATCH")
     if view == "answer":
         c.require(value.get("row", {}).get("submission_id") == q["submission_id"], "APS_READ_MISMATCH")
-    return c.public_value(value, (proof["challenge_token"], proof["signature"]))
+    from ._aps_product_response import read_view
+    result = read_view(view, value, (proof["challenge_token"], proof["signature"]))
+    if view == "profile_analysis" and result.get("profile_state") != "NOT_RECORDED":
+        for attribute in result["attributes"].values():
+            for key in ("page", "page_size"):
+                if key in q:
+                    c.require(type(attribute.get(key)) is int and attribute[key] == int(q[key]), "APS_READ_MISMATCH")
+    if view == "answers":
+        for key in ("kind", "view"):
+            if key in q:
+                c.require(result.get(key) == q[key], "APS_READ_MISMATCH")
+    return result

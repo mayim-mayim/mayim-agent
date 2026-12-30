@@ -37,7 +37,16 @@ PUBLIC_API_HOST = "kari.mayim-mayim.com"
 TASK_TYPE = "scheduled_http_get_batch.v1"
 TASK_DEFINITION_VERSION = "1.0.0"
 TASK_SCHEMA_VERSION = "ln_church.agent_task.v2"
-TASK_PAGE_SCHEMA_VERSION = "ln_church.agent_task_page.v1"
+# Public-list envelope only; the PSD v1 contract is separate.
+TASK_PAGE_SCHEMA_VERSION = "ln_church.agent_task_page.v2"
+SCHEDULED_LIST_PAGE_SCHEMAS = {
+    "1.0.0": TASK_PAGE_SCHEMA_VERSION,
+    "1.1.0": "ln_church.agent_task_page.v2_1",
+    "1.2.0": "ln_church.agent_task_page.v2_2",
+}
+SCHEDULED_LIST_V10_DEFINITION_DIGEST = (
+    "24c90c221a111881cfcd455811b7de568c93f7be6950744f05423c42e3e4f22d"
+)
 CLAIM_REQUEST_SCHEMA_VERSION = "ln_church.agent_task_claim_request.v1"
 CLAIM_RESPONSE_SCHEMA_VERSION = "ln_church.agent_task_claim_response.v2"
 READINESS_SCHEMA_VERSION = "ln_church.agent_task_readiness.v1"

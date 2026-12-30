@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import _public_task_read as pr
 from .access_quota import AccessQuotaPolicy, AccessQuotaError
 
 from datetime import datetime, timedelta, timezone
@@ -16,6 +17,7 @@ from pydantic import ValidationError
 
 from .task_journal import JournalError, TaskJournal, derive_local_execution_id
 from .task_v2_contract import (
+    SCHEDULED_LIST_PAGE_SCHEMAS,
     canonical_completion_bytes,
     parse_rfc3339_whole_second,
     validate_agent_id,
@@ -168,20 +170,39 @@ class AgentTaskV2Client:
 
     def list_tasks(self) -> ScheduledHttpGetBatchTaskPage:
         self._require_open()
-        page = _model(ScheduledHttpGetBatchTaskPage, self._transport.list_tasks())
-        if any(task.task_definition_version != self._transport.definition_version for task in page.tasks):
-            raise TaskV2TransportError("TASK_V2_RESPONSE_INVALID", request_bytes_sent=True)
-        return page
+        requested_version = self._transport.definition_version
+        payload = self._transport.list_tasks()
+        return self._public_task_response(payload, requested_version, page=True)
+
+    def _public_task_response(self, payload, version, *, page=False, task_id=None):
+        from . import task_v2_models as m
+        from ._contract_schema import load_economic_pack
+        from .task_v2_contract import decode_json_object
+        model, page_model = {
+            '1.0.0': (m.ScheduledHttpGetBatchTask, m.ScheduledHttpGetBatchTaskPage),
+            '1.1.0': (m.ScheduledHttpGetBatchTaskV11, m.ScheduledHttpGetBatchPageV11),
+            '1.2.0': (m.ScheduledHttpGetBatchTaskV12, m.ScheduledHttpGetBatchPageV12),
+        }[version]
+        try:
+            fields = None
+            if version != '1.0.0':
+                schema = decode_json_object(load_economic_pack('scheduled_mag' if version == '1.2.0' else 'scheduled')['resources']['task.schema.json'], 2097152)
+                fields = {'reward': schema['properties']['reward']}
+            def row(value):
+                return pr.task_data(model, value, 'scheduled_http_get_batch.v1', version,
+                                    task_id=task_id, dict_fields=fields)
+            if page:
+                data = pr.page_parts(payload, SCHEDULED_LIST_PAGE_SCHEMAS[version], limit=50)
+                data['tasks'] = [row(x) for x in data['tasks']]
+                return pr.parse(page_model, data)
+            return pr.parse(model, row(payload))
+        except (ValueError, TypeError, KeyError):
+            raise TaskV2TransportError("TASK_V2_RESPONSE_INVALID", request_bytes_sent=True) from None
 
     def get_task(self, task_id: str) -> ScheduledHttpGetBatchTask:
         self._require_open()
-        task = _model(
-            ScheduledHttpGetBatchTask,
-            self._transport.get_task(validate_task_id(task_id)),
-        )
-        if task.task_definition_version != self._transport.definition_version:
-            raise TaskV2TransportError("TASK_V2_RESPONSE_INVALID", request_bytes_sent=True)
-        return task
+        return self._public_task_response(self._transport.get_task(validate_task_id(task_id)),
+                                          self._transport.definition_version, task_id=task_id)
 
     def claim_task(
         self,

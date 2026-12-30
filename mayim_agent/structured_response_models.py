@@ -7,6 +7,7 @@ import hashlib
 import json
 
 from . import structured_response_contract as c
+from . import _public_task_read as pr
 
 
 def _public(value):
@@ -20,7 +21,7 @@ def _public(value):
 
 
 class _View:
-    __slots__ = ('_bytes',)
+    __slots__ = ('_bytes', '_official_public_read')
 
     def __init__(self, payload):
         failure = None
@@ -28,6 +29,7 @@ class _View:
             owned = c.decode_json_object(c.canonical_bytes(payload, 4194304),4194304)
             self._validate(owned)
             object.__setattr__(self, '_bytes', c.canonical_bytes(owned,4194304))
+            object.__setattr__(self, '_official_public_read', pr.reading())
         except c.UnsupportedPublicConditionsTuple as exc:
             failure = c.UnsupportedPublicConditionsTuple(str(exc))
         except Exception:
@@ -54,7 +56,10 @@ class _View:
         return c.decode_json_object(self._bytes,4194304)
 
     def model_dump(self, **kwargs):
-        return _public(self._private_payload())
+        payload = self._private_payload()
+        if self._official_public_read:
+            return payload
+        return _public(payload)
 
     def model_dump_json(self, **kwargs):
         return json.dumps(self.model_dump(), ensure_ascii=False)
@@ -74,6 +79,25 @@ class StructuredResponseTask(_View):
         for key in ('schema_version','task_type','task_definition_version'):
             c.text(p[key], 256, nonempty=True)
         c.validate_sha256(p['task_definition_digest'])
+        if pr.reading():
+            if not c.supported_tuple(p):
+                safe = pr.limited_identity(p)
+                p.clear()
+                p.update(safe)
+                return
+            c.validate_wire('task', p)
+            c.validate_sha256(p['terms_digest'])
+            pr.check_activity(p)
+            from ._contract_schema import validate_atomic_amount
+            validate_atomic_amount(p['registration_amount_atomic'])
+            for key in ('normal_amount_atomic','compensation_amount_atomic'):
+                validate_atomic_amount(p['reward'][key])
+            if c.version_of(p) in c.STRUCTURED_ECONOMIC_PACKS:
+                c.validate_economics(c.terms_snapshot(p))
+            if p.get('context_id') is not None:
+                c.validate_opaque_id(p['context_id'], 'context_id')
+            c.validate_participation(p['participation'])
+            return
         if c.supported_tuple(p):
             c.validate_wire('task', p)
             c.validate_sha256(p['terms_digest'])
@@ -137,6 +161,9 @@ class StructuredResponseTaskPage(_View):
 
     @property
     def tasks(self):
+        if self._official_public_read:
+            with pr.public_read():
+                return tuple(StructuredResponseTask(p) for p in self._private_payload()['tasks'])
         return tuple(StructuredResponseTask(p) for p in self._private_payload()['tasks'])
 
 

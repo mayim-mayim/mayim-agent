@@ -10,6 +10,7 @@ from . import aps_requester as aps
 from . import requester_registration_contract as c
 from .offer_registration import reference
 from .task_economic_terms import validate_economic_terms
+from ._product_response import fields as response_fields, project
 
 PATH = "/api/agent/requester-handoffs"
 SCHEMA = "ln_church.requester_handoff_"
@@ -127,6 +128,49 @@ def create(client, draft, timeout):
             "operation_kind": draft.kind, "link_shares_input": True}
 
 
+def _display_input(kind, value):
+    if value is None:
+        return None
+    if kind.startswith("aps_"):
+        root = c._aps_contract()
+        prepare = root["$defs"]["prepare_request"]["properties"]
+        quote = root["$defs"]["quote_request"]["properties"]
+        keys = (*aps.PREPARE_FIELDS, *aps.QUOTE_FIELDS, *(("source_study_id",) if kind == "aps_add" else ()))
+        return aps.draft_input(kind, {key: project((prepare if key in prepare else quote)[key], item, root=root)
+                                     for key, item in response_fields(value, keys).items()})
+    schema = c.schema_pack("choice_review", "catalog-registration.schema.json")["template" if kind == "template_new" else "task"]
+    return c.template_body(kind, project(schema, value))
+
+
+def _display_preview(kind, value):
+    if value is None:
+        return None
+    from ._aps_product_response import TEXT, ID, AMOUNT, obj, array, nullable
+    if not kind.startswith("aps_"):
+        schema = obj({"title": TEXT, "question": TEXT, "options": {"anyOf":[array(TEXT), array(obj({"option_id": ID, "text": TEXT}, ("option_id", "text")))]},
+                      "question_subject": TEXT, "creator_rule": TEXT,
+                      "initial_task_creator_amount_atomic": AMOUNT, "template_id": ID,
+                      "revision": {"type":"integer"}, "content_digest": TEXT,
+                      "creator_wallet": TEXT, "supplement": TEXT, "conditions_ref": TEXT}, ())
+        # Legacy previews can be abbreviated; all supplied display fields are projected.
+        return project(schema, value)
+    root = c._aps_contract()
+    pp = root["$defs"]["prepare_request"]["properties"]
+    from ._aps_product_response import _root
+    cp = _root()["$defs"]["context"]["properties"]
+    lang = {"anyOf": [TEXT, obj({"en": TEXT, "ja": TEXT})]}
+    question = obj({"item_id": ID, "question": lang, "quality_condition": lang}, ("item_id","question","quality_condition"))
+    price = obj({"currency": TEXT, "network": TEXT, "base_fee_atomic": AMOUNT, "unit_fee_atomic": AMOUNT,
+                 "total_atomic": AMOUNT, "research_count": {"type":"integer","minimum":0},
+                 "profile_group_count": {"type":"integer","minimum":0}, "capacity_per_task": {"type":"integer","minimum":0}})
+    schema = obj({"preview_revision": TEXT, "preparation_profile_id": TEXT, "preparation_input_digest": TEXT,
+                  "context_id": ID, "target": pp["target"], "selections": pp["selections"],
+                  "question_bank_version": TEXT, "questions": array(question),
+                  "context": obj(cp, ("purpose",)), "pricing": price},
+                 ("preview_revision", "target", "selections"))
+    return project(schema, value, root=root)
+
+
 def read(client, url, source_proof, timeout):
     hid, token, page = parse_url(url)
     handoff = Handoff(hid, token, source_proof=source_proof)
@@ -140,18 +184,20 @@ def read(client, url, source_proof, timeout):
     common(handoff, value, client)
     c.require(page == product_page(handoff.kind))
     if state == "READY":
-        c.exact(value, (*base, "input", "preview", "source_access"))
+        value = response_fields(value, (*base, "input", "preview", "source_access"))
         c.require(value["source_access"] in ("PUBLIC", "AUTHENTICATION_REQUIRED", "AUTHORIZED"))
         if value["source_access"] == "AUTHORIZED":
             c.require(source_proof is not None)
         if value["input"] is not None:
-            handoff.input = (aps.draft_input(handoff.kind, value["input"]) if handoff.kind.startswith("aps_")
-                             else c.template_body(handoff.kind, value["input"]))
+            handoff.input = _display_input(handoff.kind, value["input"])
+        value["input"] = handoff.input
+        value["preview"] = (None if value["source_access"] == "AUTHENTICATION_REQUIRED" else
+                            _display_preview(handoff.kind, value["preview"]))
         if source_proof is not None and handoff.input is not None:
             c.require(handoff.input.get("source_study_id") == source_proof._study)
     else:
         c.require(state == "REGISTRATION_STARTED")
-        c.exact(value, (*base, "profile", "operation_ref", "payer", "chain_id"))
+        value = response_fields(value, (*base, "profile", "operation_ref", "payer", "chain_id"))
     handoff.state = state
     if state == "REGISTRATION_STARTED":
         projected = original_reference(value)
@@ -160,7 +206,8 @@ def read(client, url, source_proof, timeout):
             projected["operation_ref"], projected["profile"], projected["payer"])
         client._remember(projected)
     proof_values = (source_proof._value["challenge_token"], source_proof._value["signature"]) if source_proof else ()
-    return handoff, c.public_value({k: v for k, v in value.items() if k not in ("schema_version", "handoff_id")},
+    return handoff, c.public_value(response_fields(value, ("operation_kind", "created_at", "expires_at", "snapshot_digest", "state"),
+                                                          ("input", "preview", "source_access", "profile", "operation_ref", "payer", "chain_id")),
                                    (handoff.token, *proof_values))
 
 
@@ -178,7 +225,7 @@ def confirm(client, handoff, input, timeout):
         handoff.confirmation = None
     fields = aps.source_fields(handoff.source_proof, value.get("source_study_id"), client._clock())
     response = call(client, "confirm", dict(handoff.confirm_request, **fields), timeout)
-    c.exact(response, ("schema_version", "confirmation_ref", "confirmation_digest", "operation_kind",
+    response = response_fields(response, ("schema_version", "confirmation_ref", "confirmation_digest", "operation_kind",
                        "preview", "payment_required", "economic_terms", "expires_at"))
     c.require(response["operation_kind"] == kind and
               client._clock() < c.timestamp(response["expires_at"]) <= c.timestamp(handoff.expires_at))
@@ -187,7 +234,11 @@ def confirm(client, handoff, input, timeout):
         c.require(response["confirmation_ref"] != handoff.closed_generation["confirmation_ref"])
     c.match(response["confirmation_digest"], r"[a-f0-9]{64}")
     aps_kind = kind.startswith("aps_")
-    terms = validate_economic_terms("structured" if aps_kind else "choice", response["economic_terms"])
+    family = "structured" if aps_kind else "choice"
+    schema = c.schema_pack(family, "economic-terms.schema.json")
+    terms = project(schema, response["economic_terms"])
+    response["economic_terms"] = validate_economic_terms(family, terms)
+    response["preview"] = _display_preview(kind, response["preview"])
     price = None if aps_kind else terms["registration_amount_atomic"]
     envelope = c.challenge(response["payment_required"], c.PRODUCTS[kind][1], price)
     handoff.input = value

@@ -4,6 +4,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, Optional, Tuple
 
+from ._public_task_read import reading
+
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, field_validator, model_validator
 from . import paid_service_trial_contract as c
 
@@ -139,6 +141,14 @@ class PaidServiceTrialTask(_Offer):
     def _binding(self) -> Any:
         n = {'C40':40,'C400':400,'C4000':4000}[self.plan_id]
         path = '/api/agent/task-offers/' + self.task_id
+        if reading():
+            c.instant_ms(self.listing_ends_at)
+            c.instant_ms(self.published_at)
+            if (self.definition_url != c.DEFINITION_URL
+                    or self.summary_url != c.PUBLIC_API_ORIGIN + path + '/summary'
+                    or self.results_url != c.PUBLIC_API_ORIGIN + path + '/execution-summaries'):
+                raise ValueError('Invalid public Paid Task links.')
+            return self
         if (self.capacity_total != n or int(self.registration_amount_atomic) != n*25000
                 or self.capacity_available != n-self.capacity_reserved-self.capacity_consumed
                 or c.instant_ms(self.listing_ends_at)-c.instant_ms(self.published_at) != 172800000
@@ -481,6 +491,8 @@ class _OfferV2(_DefinitionBinding):
 
     @model_validator(mode='after')
     def _request_binding(self) -> Any:
+        if reading():
+            return self
         request = self.request.model_dump(mode='json')
         if (c.v2_digest(request) != self.request_digest
                 or c.purchase_terms_digest(request, self.purchase_terms, c.version_of(self)) != self.purchase_terms_digest):
@@ -511,6 +523,14 @@ class PaidServiceTrialTaskV2(_OfferV2):
     def _binding(self) -> Any:
         n = {'C40':40,'C400':400,'C4000':4000}[self.plan_id]
         path = '/api/agent/task-offers/' + self.task_id
+        if reading():
+            c.instant_ms(self.listing_ends_at)
+            c.instant_ms(self.published_at)
+            if (self.definition_url != c.PUBLIC_API_ORIGIN + '/agent-task-specs/' + self.task_type + '/' + self.task_definition_version + '/manifest.json'
+                    or self.summary_url != c.PUBLIC_API_ORIGIN + path + '/summary'
+                    or self.results_url != c.PUBLIC_API_ORIGIN + path + '/execution-summaries'):
+                raise ValueError('Invalid public Paid Task links.')
+            return self
         if (self.capacity_total != n or int(self.registration_amount_atomic) != n*25000
                 or self.capacity_available != n-self.capacity_reserved-self.capacity_consumed
                 or c.instant_ms(self.listing_ends_at)-c.instant_ms(self.published_at) != (604800000 if c.version_of(self) == "v3" else 172800000)
@@ -753,6 +773,19 @@ class PaidServiceTrialTaskV31(PaidServiceTrialTaskV3):
         from ._contract_schema import validate_economic_wire, ECONOMIC_PACKS
         p = self.model_dump(mode='json')
         validate_economic_wire('paid', 'PaidServiceTrialTask', p)
+        if reading():
+            from ._public_task_read import check_activity
+            from ._contract_schema import validate_atomic_amount, validate_economic_revision
+            check_activity(p)
+            validate_economic_revision(self.economic_terms_revision)
+            validate_atomic_amount(self.registration_amount_atomic)
+            c.instant_ms(self.listing_ends_at)
+            c.instant_ms(self.published_at)
+            path = c.PUBLIC_API_ORIGIN + '/api/agent/task-offers/' + self.task_id
+            if (self.definition_url != c.PUBLIC_API_ORIGIN + '/agent-task-specs/paid_service_trial.v3/' + self.task_definition_version + '/manifest.json'
+                    or self.summary_url != path + '/summary' or self.results_url != path + '/execution-summaries'):
+                raise ValueError('Invalid public Paid Task links.')
+            return self
         terms = _paid_terms_v31(self.public_terms(), version=c.version_of(self))
         path = c.PUBLIC_API_ORIGIN + '/api/agent/task-offers/' + self.task_id
         if (c.v2_digest(terms) != self.terms_digest

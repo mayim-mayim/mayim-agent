@@ -1,6 +1,7 @@
 """Typed immediate visit client with durable, finite completion recovery."""
 from __future__ import annotations
 
+from . import _public_task_read as pr
 from .access_quota import AccessQuotaPolicy
 from .immediate_visit_versions import version_of, validate_version, claim_schema
 
@@ -134,20 +135,38 @@ class AgentImmediateVisitClient:
     def list_tasks(self, limit: int = 25, cursor: Optional[str] = None,
                    *, timeout_seconds: float = 20.0) -> ImmediateVisitTaskPage:
         self._require_open()
-        page = _model(ImmediateVisitTaskPage, self._transport.list_tasks(
-            limit=limit, cursor=cursor, timeout_seconds=timeout_seconds, version=self.version))
-        if page.schema_version.rsplit(".", 1)[1] != self.version:
-            raise ImmediateVisitTransportError("RESPONSE_BINDING_INVALID", request_bytes_sent=True)
-        return page
+        payload = self._transport.list_tasks(limit=limit, cursor=cursor, timeout_seconds=timeout_seconds, version=self.version)
+        return self._public_response(payload, page=True, limit=limit, cursor=cursor)
+
+    def _public_response(self, payload, *, page=False, limit=25, cursor=None, task_id=None, wire_version=None):
+        from . import immediate_visit_models as m
+        selected=wire_version or self.version
+        version = {'v1':'1.0.0','v2':'2.0.0','v3':'3.0.0','v3_1':'3.1.0','v3_2':'3.2.0'}[selected]
+        kind = 'immediate_http_visit.' + ('v3' if selected.startswith('v3') else selected)
+        model, page_model = {'v3_1':(m.ImmediateVisitTaskV31,m.ImmediateVisitPageV31),
+                             'v3_2':(m.ImmediateVisitTaskV32,m.ImmediateVisitPageV32)}.get(selected,(m.ImmediateVisitTask,m.ImmediateVisitTaskPage))
+        try:
+            def row(value):
+                return pr.task_data(model, value, kind, version, task_id=task_id)
+            if page:
+                data=pr.page_parts(payload, 'ln_church.agent_task_page.immediate_visit.'+selected,limit=limit,cursor=cursor)
+                data['tasks']=[row(x) for x in data['tasks']]
+                return pr.parse(page_model,data)
+            return pr.parse(model,row(payload))
+        except (ValueError, TypeError, KeyError):
+            raise ImmediateVisitTransportError("RESPONSE_INVALID", request_bytes_sent=True) from None
 
     @_public_boundary
     def get_task(self, task_id: str, *, timeout_seconds: float = 20.0) -> ImmediateVisitTask:
         self._require_open()
         task_id = validate_task_id(task_id)
-        task = _model(ImmediateVisitTask, self._transport.get_task(task_id, timeout_seconds=timeout_seconds))
-        if task.task_id != task_id:
+        # The unversioned ID route can return a different known Immediate
+        # version; bind its original tuple and requested ID, without guessing.
+        payload=self._transport.get_task(task_id, timeout_seconds=timeout_seconds)
+        actual=payload.get('schema_version','').rsplit('.',1)[-1]
+        if actual not in ("v1","v2","v3","v3_1","v3_2"):
             raise ImmediateVisitTransportError("RESPONSE_BINDING_INVALID", request_bytes_sent=True)
-        return task
+        return self._public_response(payload,task_id=task_id,wire_version=actual)
 
     @_public_boundary
     def claim_task(self, task_id: str, agent_id: str, reward_address: str, *,

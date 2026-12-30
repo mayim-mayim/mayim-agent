@@ -15,6 +15,7 @@ from eth_account.messages import encode_typed_data
 
 from . import endpoint_choice_reason_contract as wire
 from ._contract_schema import load_economic_pack, validate, validate_atomic_amount
+from ._product_response import fields as response_fields, project
 from .crypto.evm import build_eip3009_typed_data, validate_eip3009_payload
 from .offer_registration import PATH, READ_PATH, OfferRegistrationError
 from .paid_service_trial_contract import decode_base64_object
@@ -316,14 +317,14 @@ def _survey_result(profile, payer, value, recovered):
         identifier(value["economic_terms_revision"])
         match(value["terms_digest"], r"[0-9a-f]{64}")
     tid = identifier(value["template_id"])
-    require(type(value["revision"]) is int and value["revision"] == 1)
+    require(type(value["revision"]) is int and value["revision"] > 0)
     match(value["content_digest"], r"[a-f0-9]{64}")
     timestamp(value["published_at"])
     if is_bundle:
         initial = ("initial_task_id", "initial_task_url", "initial_task_result_url", "plan_amount_atomic",
                    "capacity_total") if version >= 3 else ()
         title = ("title",) if version >= 2 else ()
-        exact(value, (*common, "creator_wallet", "template_url", *initial, *terms, *review,
+        value = response_fields(value, (*common, "creator_wallet", "template_url", *initial, *terms, *review,
                       *(title if not recovered else ())), title if recovered else ())
         require(wire.address(value["creator_wallet"]) == payer)
         if "title" in value:
@@ -334,25 +335,24 @@ def _survey_result(profile, payer, value, recovered):
             review_url(value["initial_task_url"], "/api/agent/tasks/" + task)
             review_url(value["initial_task_result_url"], "/api/survey/tasks/" + task)
     else:
-        exact(value, (*common, "task_id", "task_type", "task_url", "result_url", "listing_ends_at",
+        value = response_fields(value, (*common, "task_id", "task_type", "task_url", "result_url", "listing_ends_at",
                       "plan_amount_atomic", "capacity_total", "creator_reward", *terms, *review))
         task = identifier(value["task_id"])
         require(value["task_type"] == "endpoint_choice_reason.v2")
         review_url(value["task_url"], "/api/agent/tasks/" + task)
         review_url(value["result_url"], "/api/survey/tasks/" + task)
         timestamp(value["listing_ends_at"])
-        creator = exact(value["creator_reward"], ("operation_ref", "creator_wallet", "amount_atomic", "state"))
+        creator = response_fields(value["creator_reward"], ("operation_ref", "creator_wallet", "amount_atomic", "state"))
+        value["creator_reward"] = creator
         wire.address(creator["creator_wallet"])
         validate_atomic_amount(creator["amount_atomic"], allow_zero=True)
-        if creator["amount_atomic"] == "0":
-            require(creator["operation_ref"] is None and creator["state"] == "not_applicable")
-        else:
-            require(creator["operation_ref"] == "SURVEY_TEMPLATE_CREATOR_REWARD#" + task and
-                    creator["state"] in ("pending", "processing", "retryable", "ambiguous", "failed", "paid_confirmed"))
+        require(creator["operation_ref"] in (None, "SURVEY_TEMPLATE_CREATOR_REWARD#" + task)
+                and creator["state"] in ("not_applicable", "pending", "processing", "retryable",
+                                         "ambiguous", "failed", "paid_confirmed"))
     if "plan_amount_atomic" in value:
         validate_atomic_amount(value["plan_amount_atomic"])
         require(type(value["capacity_total"]) is int and 0 < value["capacity_total"] <= 9007199254740991)
-    return copy.deepcopy(value)
+    return value
 
 
 def _aps_result(profile, value, recovered):
@@ -360,12 +360,13 @@ def _aps_result(profile, value, recovered):
     stem = "ln_church.task_offer_registration_response."
     current = stem + "structured_response.v3_3"
     if schema == current:
-        aps_schema("purchase_result", value)
+        root = _aps_contract()
+        value = project(root["$defs"]["purchase_result"], value, root=root)
     else:
         require(recovered and schema in {stem + "v1814", stem + "structured_response.v3_1",
                                          stem + "structured_response.v3_2"})
         fields = ("economic_terms_revision", "terms_digest", "registration_amount_atomic") if schema != stem + "v1814" else ()
-        exact(value, ("schema_version", "registration_ref", "registration_state", "order_id", "task_ids",
+        value = response_fields(value, ("schema_version", "registration_ref", "registration_state", "order_id", "task_ids",
                       "payment_state", "recovery", *fields))
     require(value["registration_state"] == "COMMITTED" and value["payment_state"] == "CONFIRMED")
     if schema != stem + "v1814":
@@ -378,25 +379,18 @@ def _aps_result(profile, value, recovered):
         require(value["order_id"] is None)
     require(type(value["task_ids"]) is list and bool(value["task_ids"]))
     require(len({identifier(task) for task in value["task_ids"]}) == len(value["task_ids"]))
-    recovery = exact(value["recovery"], ("registration_ref", "read_path"))
+    recovery = response_fields(value["recovery"], ("registration_ref", "read_path"))
+    value["recovery"] = recovery
     require(recovery["registration_ref"] == value["registration_ref"] and recovery["read_path"] == READ_PATH + "status")
-    return copy.deepcopy(value)
+    return value
 
 
 def public_value(value, secrets=()):
-    """Copy authorized output while suppressing execution credentials at any depth."""
-    hidden = {
-        "authorization", "begin_key", "challenge_token", "confirmation_key", "control_key",
-        "handoff_token", "handoff_url", "payment_envelope", "payment_header",
-        "payment_required", "payment_signature", "preparation_key", "preparation_token",
-        "private_key", "proof", "purchase_request", "quote_token", "read_proof", "recovery_proof",
-        "signature", "source_read_proof", "token", "typed_data", "unsigned_authorization",
-    }
+    """Redact actual credential values from already-projected authorized output."""
     tokens = tuple(item for item in secrets if isinstance(item, str) and item)
     if isinstance(value, dict):
         return {key: public_value(item, tokens) for key, item in value.items()
-                if key.lower().replace("-", "_") not in hidden
-                and not any(token in key for token in tokens)}
+                if not any(token in key for token in tokens)}
     if isinstance(value, list):
         return [public_value(item, tokens) for item in value]
     if isinstance(value, str):

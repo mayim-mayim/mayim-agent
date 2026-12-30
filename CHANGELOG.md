@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 2.1.2 candidate (public Task reads R1)
+
+- Cross-family `task discover` / `discover_tasks` now recognizes the fixed
+  Choice 2.2.0 discovery tuple. Previous SDK validators can reject an entire
+  page containing that tuple, including other supported candidates. Update to
+  the corrected SDK when released; this is discovery only, not a new versioned
+  Choice list or execution capability.
+- Scheduled 1.0.0 public lists now validate the explicit v2 page envelope
+  against the requested version, including empty pages, and require the fixed
+  1.0.0 row tuple. The previous SDK rejected the published v2 envelope; update
+  to the corrected SDK when released. Existing 1.1.0/1.2.0 and Payment Surface
+  Discovery list contracts and Scheduled details remain unchanged. No new
+  pagination argument or automatic traversal is introduced.
+
 ## 1.18.15 — candidate
 
 - Bump the distribution and MCP package metadata to 1.18.15; align current

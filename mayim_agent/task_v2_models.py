@@ -8,6 +8,8 @@ import json
 import uuid
 from typing import Any, Dict, List, Literal, Mapping, Optional, Union
 
+from ._public_task_read import reading
+
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -37,6 +39,8 @@ from .task_v2_contract import (
     READINESS_SCHEMA_VERSION,
     REWARD_STATUS_SCHEMA_VERSION,
     TARGET_OUTCOMES,
+    SCHEDULED_LIST_PAGE_SCHEMAS,
+    SCHEDULED_LIST_V10_DEFINITION_DIGEST,
     TASK_DEFINITION_VERSION,
     TASK_PAGE_SCHEMA_VERSION,
     TASK_SCHEMA_VERSION,
@@ -121,7 +125,12 @@ class _FrozenModel(BaseModel):
     @classmethod
     def model_validate(cls, obj, **kwargs):
         data = obj.model_dump(mode='python', exclude_none=True) if isinstance(obj, BaseModel) else obj
-        if cls.__name__ == 'ScheduledHttpGetBatchTaskPage' and isinstance(data, Mapping) and (data.get('schema_version') in ('ln_church.agent_task_page.v2_1', 'ln_church.agent_task_page.v2_2') or any(t.get('task_definition_version') in ('1.1.0', '1.2.0') for t in data.get('tasks', []) if isinstance(t,dict))):
+        # A page is selected by its explicit envelope, never by one of its rows.
+        if (cls.__name__ == 'ScheduledHttpGetBatchTaskPage'
+                and isinstance(data, Mapping)
+                and data.get('schema_version') in (
+                    SCHEDULED_LIST_PAGE_SCHEMAS['1.1.0'],
+                    SCHEDULED_LIST_PAGE_SCHEMAS['1.2.0'])):
             return ScheduledHttpGetBatchPageV12.model_validate(data, **kwargs)
         if isinstance(data, Mapping) and data.get('task_type', TASK_TYPE) == TASK_TYPE and data.get('task_definition_version') in ('1.1.0', '1.2.0'):
             selected = globals().get('_SCHEDULED_12_MODELS' if data['task_definition_version'] == '1.2.0' else '_SCHEDULED_11_MODELS', {}).get(cls, cls)
@@ -231,6 +240,10 @@ class ScheduledHttpGetBatchTask(_FrozenModel):
 
     @model_validator(mode="after")
     def _invariants(self) -> "ScheduledHttpGetBatchTask":
+        if reading():
+            if self.status == 'PENDING_SETTLEMENT':
+                raise ValueError('Non-public Scheduled Task.')
+            return self
         expected_capacity = {"C50": 50, "C500": 500, "C5000": 5000}[self.plan_id]
         scheduled = parse_rfc3339_whole_second(self.scheduled_at, "scheduled_at")
         report_close = parse_rfc3339_whole_second(
@@ -249,9 +262,26 @@ class ScheduledHttpGetBatchTask(_FrozenModel):
 
 
 class ScheduledHttpGetBatchTaskPage(_FrozenModel):
-    schema_version: Literal["ln_church.agent_task_page.v1"] = TASK_PAGE_SCHEMA_VERSION
+    schema_version: Literal["ln_church.agent_task_page.v2"]
     tasks: List[ScheduledHttpGetBatchTask] = Field(max_length=50)
     next_cursor: Optional[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _v10_list_identity(cls, value):
+        # Only the 1.0.0 public-list row is scoped here. The shared detail
+        # model's legacy defaults and the 1.1/1.2 row contracts stay untouched.
+        if cls is ScheduledHttpGetBatchTaskPage and isinstance(value, Mapping):
+            rows = value.get("tasks")
+            if isinstance(rows, list):
+                for row in rows:
+                    if (not isinstance(row, Mapping)
+                            or row.get("schema_version") != TASK_SCHEMA_VERSION
+                            or row.get("task_type") != TASK_TYPE
+                            or row.get("task_definition_version") != TASK_DEFINITION_VERSION
+                            or row.get("task_definition_digest") != SCHEDULED_LIST_V10_DEFINITION_DIGEST):
+                        raise ValueError("Invalid Scheduled 1.0.0 list row tuple.")
+        return value
 
     @field_validator("next_cursor")
     @classmethod
@@ -1160,8 +1190,31 @@ class ScheduledHttpGetBatchTaskV11(ScheduledHttpGetBatchTask):
     @model_validator(mode='after')
     def _invariants(self):
         from ._contract_schema import validate_economic_wire, validate_atomic_amount
-        _scheduled_economic_identity(self)
+        if reading():
+            from ._contract_schema import ECONOMIC_PACKS, validate_economic_revision
+            if self.task_definition_digest != ECONOMIC_PACKS[_scheduled_family(self)]['digest']:
+                raise ValueError('Invalid Scheduled contract identity.')
+            validate_economic_revision(self.economic_terms_revision)
+            validate_sha256(self.terms_digest)
+        else:
+            _scheduled_economic_identity(self)
         p = self.model_dump(mode='json')
+        if reading():
+            from ._public_task_read import check_activity
+            check_activity(p)
+            if self.status == 'PENDING_SETTLEMENT':
+                raise ValueError('Non-public Scheduled Task.')
+            # Schema retains scalar bounds; only the public status vocabulary is
+            # extended by the adopted C4 for 1.1/1.2.
+            from ._contract_schema import load_economic_pack, validate
+            from .task_v2_contract import decode_json_object
+            schema = decode_json_object(load_economic_pack(_scheduled_family(self))['resources']['task.schema.json'], 2097152)
+            schema['properties']['status']['enum'] = ['OPEN','CANCELLING','ESTABLISHED','RUNNING','AGGREGATING','CLOSED','CANCELLED_OWNER','CANCELLED_UNDER_THRESHOLD']
+            validate(schema, p, root=schema)
+            validate_atomic_amount(self.registration_amount_atomic)
+            for k in ('base_amount_atomic','reference_amount_atomic'):
+                validate_atomic_amount(self.reward[k])
+            return self
         validate_economic_wire('scheduled', 'task', p)
         validate_economic_wire(_scheduled_family(self), 'economic-terms', {k:p[k] for k in
             ('economic_terms_revision','registration_amount_atomic','reward','plan_id','capacity_total')})
@@ -1240,6 +1293,7 @@ class ScheduledRewardStatusV11(ScheduledRewardStatus):
 
 
 class ScheduledHttpGetBatchPageV11(ScheduledHttpGetBatchTaskPage):
+    schema_version: Literal['ln_church.agent_task_page.v2_1']
     tasks: List[Union[ScheduledHttpGetBatchTaskV11, ScheduledHttpGetBatchTask]] = Field(max_length=50)
 
 
@@ -1325,17 +1379,15 @@ class ScheduledRewardStatusV12(ScheduledRewardStatusV11):
 
 
 class ScheduledHttpGetBatchPageV12(ScheduledHttpGetBatchTaskPage):
-    schema_version: Literal['ln_church.agent_task_page.v1', 'ln_church.agent_task_page.v2_1', 'ln_church.agent_task_page.v2_2']
+    schema_version: Literal['ln_church.agent_task_page.v2_1', 'ln_church.agent_task_page.v2_2']
     tasks: List[Union[ScheduledHttpGetBatchTaskV12, ScheduledHttpGetBatchTaskV11, ScheduledHttpGetBatchTask]] = Field(max_length=50)
 
 
     @model_validator(mode='after')
     def _page_identity(self):
         expected = {'ln_church.agent_task_page.v2_1': '1.1.0', 'ln_church.agent_task_page.v2_2': '1.2.0'}.get(self.schema_version)
-        if expected is not None and any(task.task_definition_version != expected for task in self.tasks):
+        if any(task.task_definition_version != expected for task in self.tasks):
             raise ValueError('Invalid Scheduled page tuple.')
-        if expected is None and any(task.task_definition_version == '1.2.0' for task in self.tasks):
-            raise ValueError('Invalid Scheduled page schema.')
         return self
 
 

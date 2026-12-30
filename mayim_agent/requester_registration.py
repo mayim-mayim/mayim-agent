@@ -134,14 +134,15 @@ class RequesterRegistrationClient(OfferRegistrationClient):
             return copy.deepcopy(merged)
 
     def _economic(self, draft, family, timeout):
-        offers = self.get_economic_offers(family, timeout_seconds=timeout)
+        from .task_economic_terms import selected_offer
         terms = validate_economic_terms(family, draft.input["economic_terms"])
-        contract = offers.get("registration_contract", {})
+        try:
+            contract = selected_offer(family, self._economic_offers_response(family, timeout), terms)
+        except (ValueError,KeyError,TypeError):
+            raise c.RequesterRegistrationError("terms_confirmation_required") from None
         expected = "2.5.0" if family == _CHOICES else "3.3.0"
         c.require(contract.get("task_definition_version") == expected and
-                  all(contract.get(key) == draft.input[key] for key in c.POLICY_FIELDS) and any(
-                      {k: v for k, v in row.items() if k != "economic_terms_digest"} == terms
-                      for row in offers["offers"]), "terms_confirmation_required")
+                  all(contract.get(key) == draft.input[key] for key in c.POLICY_FIELDS), "terms_confirmation_required")
         if draft.kind == "template_add":
             self._template_offer(draft, timeout)
         return terms
@@ -154,12 +155,18 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                   and value["state"] == "ready" and data.get("registration_availability") == "available"
                   and all(meta.get(key) == req[key] for key in ("template_id", "revision", "content_digest")),
                   "terms_confirmation_required")
-        c.require(any(row.get("economic_terms") == req["economic_terms"]
-                      and row.get("conditions_ref") == req["conditions_ref"]
-                      and row.get("task_definition_version") == "2.5.0"
-                      and row.get("economic_terms_digest") == c.wire.digest(req["economic_terms"])
-                      and all(row.get(key) == req[key] for key in c.POLICY_FIELDS)
-                      for row in data["registration_offers"]), "terms_confirmation_required")
+        from ._product_response import project
+        schema = c.schema_pack("choice", "economic-terms.schema.json")
+        digest = c.wire.digest(req["economic_terms"])
+        matches = [row for row in data["registration_offers"] if type(row) is dict and
+                   row.get("conditions_ref") == req["conditions_ref"] and
+                   row.get("economic_terms_digest") == digest]
+        c.require(len(matches) == 1, "terms_confirmation_required")
+        selected = matches[0]
+        c.require(project(schema, selected["economic_terms"]) == req["economic_terms"]
+                  and selected.get("task_definition_version") == "2.5.0"
+                  and all(selected.get(key) == req[key] for key in c.POLICY_FIELDS),
+                  "terms_confirmation_required")
         draft.creator = c.wire.address(data["creator_wallet"])
 
     def _challenge_for(self, draft, amount, timeout):
@@ -497,7 +504,8 @@ class RequesterRegistrationClient(OfferRegistrationClient):
             c.require(known["payer"] == payer and known["profile"] == profile, "READ_PROOF_INVALID")
         value = c.request_json(self, path + "status",
                                self._recovery_proof(profile, operation_ref, signer, timeout_seconds), timeout_seconds)
-        c.exact(value, ("schema_version", "profile", "operation_ref", "kind", "result", "status"))
+        from ._product_response import fields
+        value=fields(value,("schema_version", "profile", "operation_ref", "kind", "result", "status"))
         c.require(value["schema_version"] == "ln_church.registration_read_result.v1"
                   and value["profile"] == profile and value["operation_ref"] == operation_ref)
         state = dict(profile=profile, operation_ref=operation_ref, payer=payer, chain_id=8453)

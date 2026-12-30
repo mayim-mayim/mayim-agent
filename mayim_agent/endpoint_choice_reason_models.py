@@ -1,14 +1,73 @@
 """Strict, immutable new-family DTOs; private credentials never serialize publicly."""
 from __future__ import annotations
 from dataclasses import dataclass, field
+from contextvars import ContextVar
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any, Literal, Optional, Tuple
 import hashlib
 import re
 
+from ._public_task_read import reading
+
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, field_validator, model_validator
 from . import endpoint_choice_reason_contract as c
+
+
+# Only explicit result DTO parsing enters this context. Submission status,
+# Claim, payment evidence and recovery keep their original checks.
+_RESULT_VIEW = ContextVar("choice_result_view", default=False)
+
+
+def _result_evaluation_fields(evaluation):
+    from ._contract_schema import validate_atomic_amount
+    for field in ("base_amount_atomic","approved_amount_atomic"):
+        amount=getattr(evaluation,field)
+        if amount is not None:
+            validate_atomic_amount(amount,allow_zero=field=="approved_amount_atomic")
+    for field in ("q","applied_coefficient"):
+        value=getattr(evaluation,field)
+        if value is not None:
+            c.decimal_string(value)
+    if evaluation.evaluated_at is not None:
+        c.validate_timestamp(evaluation.evaluated_at)
+    # Required finalized values stay required; no local grading or payout
+    # derivation from them.
+    if evaluation.state != "PENDING":
+        if any(getattr(evaluation,field) is None for field in
+               ("is_correct","base_amount_atomic","approved_amount_atomic",
+                "applied_coefficient","reward_basis","evaluated_at")):
+            raise ValueError("Missing result evaluation field.")
+        if evaluation.state == "GRADED" and evaluation.q is None:
+            raise ValueError("Missing result score.")
+    return evaluation
+
+
+def parse_result_view(model,payload,*,owner=False):
+    from ._product_response import fields,project
+    if not owner:
+        version=c.validate_version(payload["schema_version"].rsplit(".",1)[-1])
+        model=({"v2_1":_V21_MODELS,"v2_3":_V23_MODELS,
+                "v2_4":_V24_MODELS,"v2_5":_V25_MODELS}.get(version,{})).get(model,model)
+        value=project(model.model_json_schema(),payload)
+    else:
+        # The owner envelope has no row version. The documented V25 marker
+        # distinguishes its added fields; older rows share the same shape.
+        value=fields(payload,("schema_version","task_id","registration","items",
+                            "next_cursor","intake_closed_at","projected_at"))
+        registration=model.model_fields["registration"].annotation
+        value["registration"]=project(registration.model_json_schema(),value["registration"])
+        if type(value["items"]) is not list:
+            raise ValueError("Invalid owner results page.")
+        value["items"]=[project((EndpointChoiceRowV25 if type(row) is dict and
+                                ("reward_eligibility" in row or "reward_exclusion_reason" in row)
+                                else EndpointChoiceRowV24).model_json_schema(),row)
+                        for row in value["items"]]
+    token=_RESULT_VIEW.set(True)
+    try:
+        return model.model_validate(value)
+    finally:
+        _RESULT_VIEW.reset(token)
 
 
 class _Frozen(BaseModel):
@@ -115,7 +174,12 @@ class _Snapshot(_Frozen):
     @model_validator(mode='after')
     def _snapshot(self):
         c.validate_task_id(self.task_id)
-        c.require_definition(self.task_definition_digest, c.version_of(self))
+        if reading():
+            from .task_discovery_models import _TUPLES
+            if self.task_definition_digest != _TUPLES[self.task_type,self.task_definition_version][1]:
+                raise ValueError('Invalid Choice definition.')
+        else:
+            c.require_definition(self.task_definition_digest, c.version_of(self))
         c.validate_sha256(self.terms_digest)
         c.text_value(self.question, 4096)
         if self.evaluation_profile_id != c.evaluation_profile(c.version_of(self)):
@@ -148,6 +212,18 @@ class EndpointChoiceTask(_Snapshot):
 
     @model_validator(mode='after')
     def _terms(self):
+        if reading():
+            from ._contract_schema import validate_atomic_amount
+            validate_atomic_amount(self.registration_amount_atomic)
+            c.validate_timestamp(self.published_at)
+            c.validate_timestamp(self.listing_ends_at)
+            if self.answer_acceptance_closed_at is not None:
+                c.validate_timestamp(self.answer_acceptance_closed_at)
+            if (not self.summary_url.startswith(c.PUBLIC_API_ORIGIN + '/')
+                    or self.results_url != c.PUBLIC_API_ORIGIN + c.task_detail_path(self.task_id) + '/results'
+                    or not self.definition_url.startswith(c.PUBLIC_API_ORIGIN + '/')):
+                raise ValueError('Invalid public Choice links.')
+            return self
         if (self.registration_amount_atomic, self.capacity_total) != c.PLANS[self.plan_id]:
             raise ValueError('Invalid plan.')
         pending = getattr(self, 'capacity_quality_pending', 0) if c.version_of(self) == 'v2_1' else 0
@@ -324,6 +400,8 @@ class EndpointChoiceEvaluation(_Frozen):
 
     @model_validator(mode='after')
     def _check(self):
+        if _RESULT_VIEW.get():
+            return _result_evaluation_fields(self)
         if self.state == 'PENDING':
             if any(v is not None for k, v in self.model_dump().items() if k != 'state'):
                 raise ValueError('Premature evaluation facts.')
@@ -462,7 +540,8 @@ class EndpointChoiceResultRow(_Frozen):
             raise ValueError('Private ID in public row.')
         c.candidate_id(self.selected_candidate_id); c.text_value(self.answer_reason, 8192)
         c.validate_timestamp(self.received_at); c.validate_timestamp(self.updated_at)
-        _evaluation_payout(self.evaluation, self.payout)
+        if not _RESULT_VIEW.get():
+            _evaluation_payout(self.evaluation, self.payout)
         return self
 
 
@@ -531,9 +610,15 @@ class EndpointChoiceV21Task(EndpointChoiceTask):
 
     @model_validator(mode='after')
     def _v21(self):
-        c.validate_v21_wire('task', self.model_dump(mode='json'))
+        if reading():
+            from ._contract_schema import validate
+            schema=c.decode_json_object(c.load_contract_pack('v2_1')['resources']['wire-contract.json'],2097152)['$defs']['task']
+            schema.pop('allOf',None)  # legacy price/plan/capacity triples
+            validate(schema,self.model_dump(mode='json'))
+        else:
+            c.validate_v21_wire('task', self.model_dump(mode='json'))
         profile = c.decode_json_object(c.load_contract_pack('v2_1')['resources']['evaluation-profile.json'], 2097152)
-        if self.evaluation_profile_digest != c.digest(profile) or self.capacity_compensated > self.capacity_consumed:
+        if self.evaluation_profile_digest != c.digest(profile) or (not reading() and self.capacity_compensated > self.capacity_consumed):
             raise ValueError('Invalid Choice 2.1.0 profile/capacity.')
         return self
 
@@ -565,6 +650,8 @@ class EndpointChoiceV21Evaluation(EndpointChoiceEvaluation):
 
     @model_validator(mode='after')
     def _check(self):
+        if _RESULT_VIEW.get():
+            return _result_evaluation_fields(self)
         if self.state == 'PENDING':
             if any(v is not None for k, v in self.model_dump().items() if k != 'state'):
                 raise ValueError('Premature evaluation facts.')
@@ -642,6 +729,24 @@ class EndpointChoiceTaskV23(EndpointChoiceV21Task):
     @model_validator(mode='after')
     def _terms(self):
         p = self.model_dump(mode='json')
+        if reading():
+            from ._public_task_read import check_activity
+            from ._contract_schema import validate_atomic_amount, validate_economic_revision
+            check_activity(p)
+            validate_atomic_amount(self.registration_amount_atomic)
+            validate_atomic_amount(self.creator_amount_atomic, allow_zero=True)
+            validate_economic_revision(self.economic_terms_revision)
+            c.validate_timestamp(self.published_at)
+            c.validate_timestamp(self.listing_ends_at)
+            if self.answer_acceptance_closed_at is not None:
+                c.validate_timestamp(self.answer_acceptance_closed_at)
+            profile = c.decode_json_object(c.load_contract_pack(c.version_of(self))['resources']['evaluation-profile.json'], 2097152)
+            if (self.evaluation_profile_digest != c.digest(profile)
+                    or self.definition_url != c.PUBLIC_API_ORIGIN + '/agent-task-specs/endpoint_choice_reason.v2/' + self.task_definition_version + '/SKILL.md'
+                    or self.results_url != c.PUBLIC_API_ORIGIN + c.task_detail_path(self.task_id) + '/results'
+                    or not self.summary_url.startswith(c.PUBLIC_API_ORIGIN + '/')):
+                raise ValueError('Invalid public Choice identity.')
+            return self
         terms = _choice_terms_v23({k:p[k] for k in c.terms_fields('v2_3')})
         if (c.digest(terms) != self.terms_digest
                 or self.capacity_total != self.capacity_reserved + self.capacity_quality_pending + self.capacity_consumed + self.capacity_available
@@ -704,6 +809,8 @@ class EndpointChoicePageV23(EndpointChoiceTaskPage):
 class EndpointChoiceEvaluationV23(EndpointChoiceV21Evaluation):
     @model_validator(mode='after')
     def _check(self):
+        if _RESULT_VIEW.get():
+            return _result_evaluation_fields(self)
         from ._contract_schema import validate_atomic_amount, validate_floor_amount
         if self.state == 'PENDING':
             if any(v is not None for k,v in self.model_dump().items() if k != 'state'):
@@ -787,6 +894,24 @@ class EndpointChoiceTaskV24(EndpointChoiceV21Task):
     @model_validator(mode='after')
     def _terms(self):
         p = self.model_dump(mode='json')
+        if reading():
+            from ._public_task_read import check_activity
+            from ._contract_schema import validate_atomic_amount, validate_economic_revision
+            check_activity(p)
+            validate_atomic_amount(self.registration_amount_atomic)
+            validate_atomic_amount(self.creator_amount_atomic, allow_zero=True)
+            validate_economic_revision(self.economic_terms_revision)
+            c.validate_timestamp(self.published_at)
+            c.validate_timestamp(self.listing_ends_at)
+            if self.answer_acceptance_closed_at is not None:
+                c.validate_timestamp(self.answer_acceptance_closed_at)
+            profile = c.decode_json_object(c.load_contract_pack(c.version_of(self))['resources']['evaluation-profile.json'], 2097152)
+            if (self.evaluation_profile_digest != c.digest(profile)
+                    or self.definition_url != c.PUBLIC_API_ORIGIN + '/agent-task-specs/endpoint_choice_reason.v2/' + self.task_definition_version + '/SKILL.md'
+                    or self.results_url != c.PUBLIC_API_ORIGIN + c.task_detail_path(self.task_id) + '/results'
+                    or not self.summary_url.startswith(c.PUBLIC_API_ORIGIN + '/')):
+                raise ValueError('Invalid public Choice identity.')
+            return self
         version = c.version_of(self)
         terms = _choice_activity_terms({k: p[k] for k in c.terms_fields(version)}, version)
         if (c.digest(terms) != self.terms_digest
@@ -850,6 +975,8 @@ class EndpointChoicePageV24(EndpointChoiceTaskPage):
 class EndpointChoiceEvaluationV24(EndpointChoiceV21Evaluation):
     @model_validator(mode='after')
     def _check(self):
+        if _RESULT_VIEW.get():
+            return _result_evaluation_fields(self)
         from ._contract_schema import validate_atomic_amount
         if self.state == 'PENDING':
             if any(v is not None for k,v in self.model_dump().items() if k != 'state'):
@@ -954,7 +1081,8 @@ class EndpointChoiceRowV25(EndpointChoiceResultRow):
 
     @model_validator(mode='after')
     def _review(self):
-        _reviewed_reward(self)
+        if not _RESULT_VIEW.get():
+            _reviewed_reward(self)
         return self
 
 

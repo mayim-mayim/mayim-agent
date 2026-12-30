@@ -4,6 +4,7 @@ import secrets
 import time
 
 from . import endpoint_choice_reason_contract as c
+from . import _public_task_read as pr
 from .endpoint_choice_reason_models import (
     EndpointChoiceTask, EndpointChoiceTaskPage, EndpointChoiceClaimCredential,
     FrozenEndpointChoiceReport, EndpointChoiceCompletionReceipt, EndpointChoiceSubmissionStatus,
@@ -56,24 +57,44 @@ class AgentEndpointChoiceReasonClient:
     @public_boundary
     def list_tasks(self, limit=25, cursor=None, *, timeout_seconds=20.0):
         self._open()
-        page = _model(EndpointChoiceTaskPage, self._transport.list_tasks(limit=limit, cursor=cursor, timeout_seconds=timeout_seconds, version=self.version))
-        if page.schema_version != c.schema('agent_task_page', self.version):
-            raise EndpointChoiceError('RESPONSE_BINDING_INVALID', request_bytes_sent=True)
-        return page
+        payload=self._transport.list_tasks(limit=limit,cursor=cursor,timeout_seconds=timeout_seconds,version=self.version)
+        try:
+            model,page_model=self._public_models()
+            data=pr.page_parts(payload,c.schema('agent_task_page',self.version),limit=limit,cursor=cursor)
+            data['tasks']=[self._public_row(model,t) for t in data['tasks']]
+            return pr.parse(page_model,data)
+        except (ValueError, TypeError, KeyError):
+            raise EndpointChoiceError('RESPONSE_INVALID',request_bytes_sent=True) from None
+
+    def _public_models(self):
+        from . import endpoint_choice_reason_models as m
+        return {'v2_1':(m.EndpointChoiceV21Task,m.EndpointChoiceV21Page),
+                'v2_3':(m.EndpointChoiceTaskV23,m.EndpointChoicePageV23),
+                'v2_4':(m.EndpointChoiceTaskV24,m.EndpointChoicePageV24),
+                'v2_5':(m.EndpointChoiceTaskV25,m.EndpointChoicePageV25)}.get(self.version,(m.EndpointChoiceTask,m.EndpointChoiceTaskPage))
+
+    def _public_row(self,model,value,task_id=None):
+        kind='endpoint_choice_reason.v1' if self.version=='v1' else 'endpoint_choice_reason.v2'
+        return pr.task_data(model,value,kind,c.CHOICE_DEFINITIONS[self.version],task_id=task_id)
 
     @public_boundary
     def get_task(self, task_id, *, timeout_seconds=20.0):
         self._open(); c.validate_task_id(task_id)
-        payload = self._transport.get_task(task_id, timeout_seconds=timeout_seconds)
-        from .task_dispatch import ReadOnlyTask, tuple_of
-        expected = ('endpoint_choice_reason.v2' if self.version in ('v2_1', *c.CHOICE_ECONOMIC_PACKS) else 'endpoint_choice_reason.' + self.version,
-                    c.CHOICE_DEFINITIONS[self.version], c.schema('agent_task',self.version))
-        if tuple_of(payload) != expected:
-            value = ReadOnlyTask.from_payload(payload)
-        else:
-            value = _model(EndpointChoiceTask, payload)
-        if value.task_id != task_id: raise EndpointChoiceError('RESPONSE_BINDING_INVALID', request_bytes_sent=True)
-        return value
+        payload=self._transport.get_task(task_id,timeout_seconds=timeout_seconds)
+        from .task_dispatch import ReadOnlyTask,tuple_of
+        expected=('endpoint_choice_reason.v1' if self.version=='v1' else 'endpoint_choice_reason.v2',
+                  c.CHOICE_DEFINITIONS[self.version],c.schema('agent_task',self.version))
+        try:
+            if payload.get('task_id')!=task_id:
+                raise ValueError('Invalid Task ID.')
+            if tuple_of(payload)==expected:
+                return pr.parse(self._public_models()[0],self._public_row(self._public_models()[0],payload,task_id))
+            if payload.get('task_type') not in ('endpoint_choice_reason.v1','endpoint_choice_reason.v2'):
+                raise ValueError('Invalid Task family.')
+            # Existing limited-read path; no executable 2.2 profile added.
+            return ReadOnlyTask.from_payload(payload)
+        except (ValueError,TypeError,KeyError):
+            raise EndpointChoiceError('RESPONSE_INVALID',request_bytes_sent=True) from None
 
     @public_boundary
     def claim_task(self, *, journal, timeout_seconds=20.0):
@@ -227,7 +248,11 @@ class AgentEndpointChoiceReasonClient:
     @public_boundary
     def get_public_results(self, task_id, *, limit=20, cursor=None, timeout_seconds=20.0):
         self._open(); c.validate_task_id(task_id)
-        result = _model(EndpointChoicePublicResults, self._transport.public_results(task_id, limit=limit,
-                                                                                  cursor=cursor, timeout_seconds=timeout_seconds))
+        payload=self._transport.public_results(task_id,limit=limit,cursor=cursor,timeout_seconds=timeout_seconds)
+        from .endpoint_choice_reason_models import parse_result_view
+        try:
+            result=parse_result_view(EndpointChoicePublicResults,payload)
+        except (ValueError,KeyError,TypeError):
+            raise EndpointChoiceError('RESPONSE_INVALID',request_bytes_sent=True) from None
         if result.task_id != task_id: raise EndpointChoiceError('RESPONSE_BINDING_INVALID', request_bytes_sent=True)
         return result

@@ -34,8 +34,16 @@ class ReadOnlyTask:
     @classmethod
     def from_payload(cls,payload):
         validate_task_id(payload['task_id'])
-        from .structured_response_models import _public
-        return cls(jcs_bytes(_public(payload)))
+        from ._public_task_read import limited_identity, identity
+        from .task_discovery_models import _TUPLES
+        safe=limited_identity(payload)
+        key=(safe['task_type'],safe['task_definition_version'])
+        if key in _TUPLES:
+            identity(payload,*key)
+        if key == ('endpoint_choice_reason.v2','2.2.0'):
+            from ._choice22_public_read import detail
+            safe=detail(payload)
+        return cls(jcs_bytes(safe))
 
     def model_dump(self,**kwargs):
         return decode_json_object(self._bytes,4194304)

@@ -5,6 +5,7 @@ import secrets
 import time
 
 from . import structured_response_contract as c
+from . import _public_task_read as pr
 from .structured_response_models import (
     StructuredResponseTask,StructuredResponseTaskPage,StructuredResponsePublicConditions,
     StructuredResponseClaimCredential,
@@ -74,15 +75,93 @@ class StructuredResponseClient:
     @public_boundary
     def list_tasks(self,limit=25,cursor=None,*,timeout_seconds=20.0):
         self._open()
-        return _model(StructuredResponseTaskPage,self._transport.list_tasks(limit=limit,cursor=cursor,timeout_seconds=timeout_seconds))
+        payload=self._transport.list_tasks(limit=limit,cursor=cursor,timeout_seconds=timeout_seconds)
+        version=self._transport.definition_version
+        try:
+            data=pr.page_parts(payload,c.schema('agent_task_page',version),limit=limit,cursor=cursor)
+            data['tasks']=[self._public_row(p,version) for p in data['tasks']]
+            with pr.public_read():
+                return _model(StructuredResponseTaskPage,data)
+        except (ValueError,KeyError,TypeError):
+            raise StructuredResponseError('RESPONSE_INVALID',request_bytes_sent=True) from None
+
+    def _public_row(self,payload,version,task_id=None):
+        pr.identity(payload,c.TASK_TYPE,version,task_id=task_id)
+        # Closed projection from the local, pinned Wire (original Task fields
+        # also include the adopted list-only refund unit).
+        resources=c.pack_for(version)['resources']
+        schema=c.decode_json_object(resources['task.schema.json'],2097152)
+        root=schema
+        if '$ref' in schema:
+            schema=root['$defs'][schema['$ref'].split('/')[-1]]
+        reward=schema['properties']['reward']
+        if 'properties' not in reward:
+            reward.update(properties={
+                'normal_amount_atomic':{'type':'string'},
+                'compensation_amount_atomic':{'type':'string'},
+                'quality_cutoff':{'const':'0.30'},
+                'full_reward_boundary':{'const':'0.70'},
+                'boundary_behavior':{'const':'REDUCED_AT_EQUAL'},
+            })
+            reward['required']=list(reward['properties'])
+        kind=payload.get('aps_kind')
+        if version=='3.3.0' and kind=='PROFILE':
+            # These fields belong to a different public variant.
+            schema['properties'].pop('activity_map_policy_id')
+            schema['properties'].pop('activity_map_epoch')
+        if kind=='BLIND':
+            # Select only the public mode/visibility. The disclosed source
+            # identifier is not part of this variant of the public view.
+            participation=schema['properties']['participation']
+            participation['properties'].pop('source_task_id')
+        context=payload.get('public_context')
+        if isinstance(context,dict):
+            # The older Task schema leaves public_context open; the pinned
+            # requester context plus B4's public-field set supplies its shape.
+            defs=c.decode_json_object(resources['requester-contract.json'],2097152)['$defs']
+            context_schema=defs['context']
+            context_schema['required']=[]
+            props=context_schema['properties']
+            # The public B4 snapshot is not the requester input DTO:
+            # it can carry a textual purpose, empty field_parts and a
+            # name-only target. Preserve these known forms without opening
+            # the public object to arbitrary fields or changing the pack.
+            props['purpose']={'anyOf':[props['purpose'],{'type':'string'}]}
+            props['field_parts']={'anyOf':[props['field_parts'],{'type':'array','maxItems':0}]}
+            props['purpose_source']={'enum':[*props['purpose_source']['enum'],'given']}
+            target=defs['public_study']['properties']['target']
+            if kind not in ('BLIND','PROFILE'):
+                props['target']={**target,'required':['name']}
+                props['comparison_candidates']={'type':'array','items':target}
+            schema['properties']['public_context']=context_schema
+        data=pr.project(schema,payload,root=root)
+        if kind=='BLIND' and data['participation'].get('source_visibility')=='withheld_for_blind':
+            # The existing public representation of a withheld source is null.
+            data['participation']['source_task_id']=None
+        return data
 
     @public_boundary
     def get_task(self,task_id,*,timeout_seconds=20.0):
         self._open();c.validate_task_id(task_id)
-        task=_model(StructuredResponseTask,self._transport.get_task(task_id,timeout_seconds=timeout_seconds))
-        if task.task_id!=task_id or task.supported and task.task_definition_version!=self._transport.definition_version:
-            raise StructuredResponseError('RESPONSE_BINDING_INVALID',request_bytes_sent=True)
-        return task
+        payload=self._transport.get_task(task_id,timeout_seconds=timeout_seconds)
+        version=self._transport.definition_version
+        try:
+            if payload.get('task_id')!=task_id or payload.get('task_type')!=c.TASK_TYPE:
+                raise ValueError('Invalid Task binding.')
+            if c.supported_tuple(payload):
+                data=self._public_row(payload,version,task_id)
+            else:
+                schema=payload.get('schema_version','')
+                if not isinstance(schema,str) or not schema.startswith('ln_church.agent_task.'):
+                    raise ValueError('Invalid public Task schema.')
+                if payload.get('task_definition_version') in c.STRUCTURED_WIRE_VERSIONS and schema in [
+                        c.schema('agent_task',v) for v in c.STRUCTURED_WIRE_VERSIONS] and schema != c.schema('agent_task',version):
+                    raise ValueError('Invalid requested Task version.')
+                data=pr.limited_identity(payload)
+            with pr.public_read():
+                return _model(StructuredResponseTask,data)
+        except (ValueError,TypeError,KeyError):
+            raise StructuredResponseError('RESPONSE_INVALID',request_bytes_sent=True) from None
 
     def _get_public_conditions(self,task_id,*,timeout_seconds):
         payload=self._transport.get_public_conditions(task_id,timeout_seconds=timeout_seconds)

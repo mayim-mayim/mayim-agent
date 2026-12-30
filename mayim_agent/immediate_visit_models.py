@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 import hashlib
 from typing import Union, Any, Dict, Literal, Mapping, Optional, Tuple, Union
 
+from ._public_task_read import reading
+
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, field_validator, model_validator
 
 from .immediate_visit_contract import (
@@ -151,7 +153,7 @@ class ImmediateVisitTask(_OfferSnapshot):
         from .immediate_visit_contract import parse_timestamp
         from .immediate_visit_versions import version_of
         version = version_of(self)
-        if parse_timestamp(self.listing_ends_at) - parse_timestamp(self.published_at) != timedelta(hours=168 if version in ("v3", "v3_1", "v3_2") else 48):
+        if not reading() and parse_timestamp(self.listing_ends_at) - parse_timestamp(self.published_at) != timedelta(hours=168 if version in ("v3", "v3_1", "v3_2") else 48):
             raise ValueError("Invalid listing duration.")
         if version == "v3" and self.definition_url != PUBLIC_API_ORIGIN + "/agent-task-specs/immediate_http_visit.v3/3.0.0/SKILL.md":
             raise ValueError("Invalid Immediate v3 definition URL.")
@@ -554,7 +556,7 @@ class ImmediateVisitRewardV31(ImmediateVisitReward):
         validate_atomic_amount(self.base_amount_atomic)
         validate_atomic_amount(self.bonus_amount_atomic, allow_zero=True)
         validate_atomic_amount(self.maximum_amount_atomic)
-        if int(self.maximum_amount_atomic) != int(self.base_amount_atomic) + int(self.bonus_amount_atomic):
+        if not reading() and int(self.maximum_amount_atomic) != int(self.base_amount_atomic) + int(self.bonus_amount_atomic):
             raise ValueError('Invalid saved Immediate reward.')
         return self
 
@@ -593,6 +595,16 @@ class ImmediateVisitTaskV31(ImmediateVisitTask):
         from .immediate_visit_profile import jcs_bytes
         p = self.model_dump(mode='json')
         validate_economic_wire('immediate', 'task', p)
+        if reading():
+            from ._public_task_read import check_activity
+            from ._contract_schema import validate_atomic_amount, validate_economic_revision
+            check_activity(p)
+            validate_economic_revision(self.economic_terms_revision)
+            validate_atomic_amount(self.registration_amount_atomic)
+            validate_sha256(self.terms_digest)
+            if self.definition_url != PUBLIC_API_ORIGIN + '/agent-task-specs/immediate_http_visit.v3/3.1.0/SKILL.md':
+                raise ValueError('Invalid Immediate definition URL.')
+            return self
         terms = {k: p[k] for k in ('task_type','plan_id','registration_amount_atomic',
                  'capacity_total','repeat_policy','reward','economic_terms_revision',
                  'definition_version','profile_id','endpoints')}
@@ -693,6 +705,16 @@ class ImmediateVisitTaskV32(ImmediateVisitTask):
         from .immediate_visit_profile import jcs_bytes
         p = self.model_dump(mode='json')
         validate_economic_wire('immediate_mag', 'task', p)
+        if reading():
+            from ._public_task_read import check_activity
+            from ._contract_schema import validate_atomic_amount, validate_economic_revision
+            check_activity(p)
+            validate_economic_revision(self.economic_terms_revision)
+            validate_atomic_amount(self.registration_amount_atomic)
+            validate_sha256(self.terms_digest)
+            if self.definition_url != PUBLIC_API_ORIGIN + '/agent-task-specs/immediate_http_visit.v3/3.2.0/SKILL.md':
+                raise ValueError('Invalid Immediate definition URL.')
+            return self
         terms = {k: p[k] for k in ('task_type','plan_id','registration_amount_atomic',
                  'capacity_total','repeat_policy','reward','economic_terms_revision',
                  'definition_version','profile_id','endpoints','activity_map_policy_id','activity_map_epoch')}

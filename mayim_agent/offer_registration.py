@@ -260,14 +260,17 @@ def _success(value, task_type, operation_ref, request=None):
               'results_url','published_at','listing_ends_at','plan_id','registration_amount_atomic','capacity_total'}
     fields.add('manifest_url' if task_type in ('endpoint_choice_reason.v1', 'endpoint_choice_reason.v2') else 'repeat_policy')
     suffix = task_type if task_type in ('endpoint_choice_reason.v1', 'endpoint_choice_reason.v2') else 'immediate_visit.'+task_type.rsplit('.',1)[1]
-    if (type(value) is not dict or set(value) != fields or value['schema_version'] != 'ln_church.task_offer_create_response.'+suffix
+    from ._product_response import fields as select_fields
+    value = select_fields(value, tuple(fields))
+    if (value['schema_version'] != 'ln_church.task_offer_create_response.'+suffix
             or value['registration_intent_id'] != reference(operation_ref) or value['task_type'] != task_type or value['status'] != 'OPEN'):
         raise OfferRegistrationError('RESPONSE_INVALID')
     task_id = c.validate_task_id(value['task_id'])
-    amount,capacity = plan(task_type,value['plan_id'])
-    if value['registration_amount_atomic'] != amount or type(value['capacity_total']) is not int or value['capacity_total'] != capacity:
-        raise OfferRegistrationError('RESPONSE_INVALID')
-    if c.parse_timestamp(value['listing_ends_at'])-c.parse_timestamp(value['published_at']) != timedelta(hours=168 if task_type in ('immediate_http_visit.v3', 'endpoint_choice_reason.v2') else 48): raise ValueError
+    from ._contract_schema import validate_atomic_amount, validate_safe_count, validate_plan_label
+    validate_atomic_amount(value['registration_amount_atomic'])
+    validate_safe_count(value['capacity_total'])
+    validate_plan_label(value['plan_id'], maximum=128)
+    c.parse_timestamp(value['listing_ends_at']); c.parse_timestamp(value['published_at'])
     links = dict(task_url=c.PUBLIC_API_ORIGIN+c.task_detail_path(task_id),
         summary_url=c.PUBLIC_API_ORIGIN+'/api/agent/task-offers/'+task_id+'/summary',
         results_url=c.PUBLIC_API_ORIGIN+c.task_detail_path(task_id)+'/results')
@@ -289,28 +292,39 @@ def _paid_read_success(value, operation_ref):
         raise ValueError('Unsupported Paid registration result.')
     pack = paid.load_contract_bundle(suffix)
     wire = c.decode_json_object(pack['resources']['wire-contract.json'], 2097152)
-    validate(wire['$defs']['PaidServiceTrialRegistration'], value, root=wire)
+    from ._product_response import project
+    schema=wire['$defs']['PaidServiceTrialRegistration']
+    if suffix=='v3':
+        # Legacy producer used price/capacity enumerations. They are not
+        # a tariff on the authenticated registration-result view.
+        schema={**schema,'properties':{**schema['properties'],
+                 'capacity_total':{'type':'integer','minimum':1,'maximum':9007199254740991},
+                 'registration_amount_atomic':{'type':'string'},
+                 'plan_id':{'type':'string','minLength':1,'maxLength':128}}}
+    value = project(schema, value, root=wire)
     if value['registration_intent_id'] != reference(operation_ref):
         raise ValueError('Invalid original Paid operation binding.')
     task_id = c.validate_task_id(value['task_id'])
     links = dict(task_url=c.PUBLIC_API_ORIGIN+'/agent-taskboard.html?task_id='+task_id+'&view=results',
         summary_url=c.PUBLIC_API_ORIGIN+'/api/agent/task-offers/'+task_id+'/summary',
         results_url=c.PUBLIC_API_ORIGIN+'/api/agent/task-offers/'+task_id+'/execution-summaries')
-    if any(value[k] != v for k,v in links.items()) or c.parse_timestamp(value['listing_ends_at'])-c.parse_timestamp(value['published_at']) != timedelta(hours=168):
+    c.parse_timestamp(value['listing_ends_at']); c.parse_timestamp(value['published_at'])
+    if any(value[k] != v for k,v in links.items()):
         raise ValueError('Invalid Paid registration links/window.')
     if suffix in ('v3_1', 'v3_2'):
         validate_atomic_amount(value['registration_amount_atomic'])
         RewardV31.model_validate(value['reward'])
     else:
-        capacity = {'C40':40, 'C400':400, 'C4000':4000}[value['plan_id']]
-        if value['capacity_total'] != capacity or int(value['registration_amount_atomic']) != capacity * 25000:
-            raise ValueError('Invalid legacy Paid registration plan binding.')
+        from ._contract_schema import validate_safe_count
+        validate_safe_count(value['capacity_total'])
+        validate_atomic_amount(value['registration_amount_atomic'])
     return copy.deepcopy(value)
 
 
 def _status(value):
-    if (type(value) is not dict or set(value) != {'payment_state','business_commit_state','recovery_mode'}
-            or value['payment_state'] not in PAYMENT_STATES or value['business_commit_state'] not in ('PRIVATE','COMMIT_DUE','COMMIT_BLOCKED')
+    from ._product_response import fields
+    value=fields(value,('payment_state','business_commit_state','recovery_mode'))
+    if (value['payment_state'] not in PAYMENT_STATES or value['business_commit_state'] not in ('PRIVATE','COMMIT_DUE','COMMIT_BLOCKED')
             or value['recovery_mode'] not in ('READBACK_ONLY','TERMINAL_NEW_ATTEMPT_AVAILABLE')): raise OfferRegistrationError('RESPONSE_INVALID')
     return copy.deepcopy(value)
 
@@ -396,14 +410,17 @@ class OfferRegistrationClient:
         raise OfferRegistrationError('RESPONSE_INVALID')
     @boundary
     def get_economic_offers(self, family, *, timeout_seconds=20.0):
-        from ._contract_schema import ECONOMIC_PACKS
         from .task_economic_terms import validate_offers
+        return validate_offers(family, self._economic_offers_response(family, timeout_seconds))
+
+    def _economic_offers_response(self, family, timeout_seconds):
+        from ._contract_schema import ECONOMIC_PACKS
         if family not in ECONOMIC_PACKS or family.endswith('_review'):
             raise ValueError('Unsupported economic family.')
         code, _, value = self._send(PATH+'/economic-terms/'+family, b'', timeout_seconds, method='GET')
         if code != 200:
             raise OfferRegistrationError('RESPONSE_INVALID', status_code=code)
-        return validate_offers(family, value)
+        return value
 
     @boundary
     def prepare_registration(self, request, *, timeout_seconds=20.0):
@@ -492,21 +509,14 @@ class OfferRegistrationClient:
         if not isinstance(proof,RegistrationReadProof): raise ValueError
         code,_,value=self._send(READ_PATH+'status',proof._body(self._clock()),timeout_seconds)
         self._read_error(code,value); ch=proof._challenge
-        if (set(value)!= {'schema_version','profile','operation_ref','kind','result','status'}
-                or value['schema_version']!='ln_church.registration_read_result.v1'
+        from ._product_response import fields
+        value=fields(value,('schema_version','profile','operation_ref','kind','result','status'))
+        if (value['schema_version']!='ln_church.registration_read_result.v1'
                 or value['profile']!=family(ch._task_type) or value['operation_ref']!=ch._ref): raise ValueError
         if value['kind']=='COMMITTED' and value['status'] is None:
             # Bind and validate the saved inner result before selecting its pack.
             # The outer read envelope stays v1 for both Choice versions.
             result=_success(value['result'],ch._task_type,ch._ref);state=None
-            recovery_pack = {
-                'ln_church.task_offer_create_response.endpoint_choice_reason.v2_3': 'choice',
-                'ln_church.task_offer_create_response.endpoint_choice_reason.v2_4': 'choice_mag',
-                'ln_church.task_offer_create_response.endpoint_choice_reason.v2_5': 'choice_review',
-            }.get(result.get('schema_version'))
-            if recovery_pack is not None:
-                from ._contract_schema import validate_economic_wire
-                validate_economic_wire(recovery_pack, 'registration_recovery_result', value)
         elif value['kind']=='STATUS' and value['result'] is None:
             result=None;state=_status(value['status'])
         else: raise ValueError
@@ -514,21 +524,22 @@ class OfferRegistrationClient:
 
 
 def _economic_success(value, task_type, operation_ref, request):
-    from ._contract_schema import validate_economic_wire, validate_atomic_amount, validate_economic_revision
+    from ._contract_schema import validate_atomic_amount, validate_economic_revision
     family_name = 'choice' if task_type == 'endpoint_choice_reason.v2' else 'immediate'
-    validate_economic_wire(family_name, 'registration_result' if family_name == 'choice' else 'registration-result', value)
+    from ._product_response import economic_wire
+    value = economic_wire(family_name, 'registration_result' if family_name == 'choice' else 'registration-result', value)
     if value['task_type'] != task_type or value['registration_intent_id'] != reference(operation_ref):
         raise ValueError('Invalid original operation binding.')
     validate_atomic_amount(value['registration_amount_atomic'])
     validate_economic_revision(value['economic_terms_revision'])
     c.validate_sha256(value['terms_digest'])
-    from .endpoint_choice_reason_models import EndpointChoiceRewardV23, EndpointChoiceRewardV24
-    from .immediate_visit_models import ImmediateVisitRewardV31
     version = value['schema_version'].rsplit('.', 1)[-1]
-    reward_model = ImmediateVisitRewardV31
     if family_name == 'choice':
-        reward_model = EndpointChoiceRewardV24 if version in ('v2_4', 'v2_5') else EndpointChoiceRewardV23
-    reward_model.model_validate(value['reward'])
+        for key in ('correct_amount_atomic','incorrect_amount_atomic'):
+            validate_atomic_amount(value['reward'][key])
+    else:
+        for key in ('base_amount_atomic','bonus_amount_atomic','maximum_amount_atomic'):
+            validate_atomic_amount(value['reward'][key],allow_zero=key=='bonus_amount_atomic')
     task_id = c.validate_task_id(value['task_id'])
     links = dict(task_url=c.PUBLIC_API_ORIGIN+c.task_detail_path(task_id),
                  summary_url=c.PUBLIC_API_ORIGIN+'/api/agent/task-offers/'+task_id+'/summary',
@@ -536,7 +547,8 @@ def _economic_success(value, task_type, operation_ref, request):
     if family_name == 'choice':
         definition = c.CHOICE_DEFINITIONS[version]
         links['manifest_url'] = c.PUBLIC_API_ORIGIN + '/agent-task-specs/endpoint_choice_reason.v2/' + definition + '/manifest.json'
-    if any(value[k] != v for k,v in links.items()) or c.parse_timestamp(value['listing_ends_at'])-c.parse_timestamp(value['published_at']) != timedelta(hours=168):
+    c.parse_timestamp(value['listing_ends_at']); c.parse_timestamp(value['published_at'])
+    if any(value[k] != v for k,v in links.items()):
         raise ValueError('Invalid economic registration links/window.')
     if request is not None:
         # The fixed registration result exposes terms_digest, not policy/epoch

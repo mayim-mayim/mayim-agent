@@ -2351,7 +2351,12 @@ class _DiscoveryPublicConditions(_StrictResponseModel):
 
     @model_validator(mode='after')
     def _saved_conditions(self):
+        from ._public_task_read import reading
         _discovery_identity(self)
+        if reading() and isinstance(self, _AgentTaskOfferProjection):
+            from ._contract_schema import validate_atomic_amount
+            validate_atomic_amount(self.registration_amount_atomic)
+            return self
         if hasattr(self, 'plan_id'):
             terms = dict(terms_schema='ln_church.task_offer_registration_terms.payment_surface_discovery.v1_1',
                 task_type=self.task_type, task_definition_version=self.task_definition_version,

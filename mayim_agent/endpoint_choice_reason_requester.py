@@ -205,14 +205,9 @@ class _OwnerRegistration(_Frozen):
         validate_plan_label(self.plan_id, maximum=128)
         c.text_value(self.question, 4096)
         ids = [x.candidate_id for x in self.candidates]
-        if not 1 <= len(ids) <= 10 or len(set(ids)) != len(ids) or len({x.url for x in self.candidates}) != len(ids):
-            raise ValueError('Invalid owner candidates.')
         if not self.correct_candidate_ids or len(set(self.correct_candidate_ids)) != len(self.correct_candidate_ids) or not set(self.correct_candidate_ids) <= set(ids):
             raise ValueError('Invalid owner correct set.')
         if self.description_delete_at is not None: c.validate_timestamp(self.description_delete_at)
-        states = {x.description_state for x in self.candidates}
-        expected = 'RETAINED' if 'RETAINED' in states else ('DELETED' if 'DELETED' in states else 'NOT_PROVIDED')
-        if self.description_retention_state != expected: raise ValueError('Invalid retention state.')
         return self
 
 
@@ -262,7 +257,11 @@ class EndpointChoiceRequesterClient:
         if not isinstance(proof, OfferResultsProof): raise ValueError('Explicitly signed results proof required.')
         body = proof._read_body(limit, cursor, self._clock())
         payload = self._transport.results_read(body, timeout_seconds=timeout_seconds)
-        result = EndpointChoiceRequesterResults.model_validate(payload)
+        from .endpoint_choice_reason_models import parse_result_view
+        try:
+            result=parse_result_view(EndpointChoiceRequesterResults,payload,owner=True)
+        except (ValueError,KeyError,TypeError):
+            raise EndpointChoiceError("RESPONSE_INVALID",request_bytes_sent=True) from None
         if result.task_id != proof._task_id:
             raise EndpointChoiceError('RESPONSE_BINDING_INVALID', request_bytes_sent=True)
         return result

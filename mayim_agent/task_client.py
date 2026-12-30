@@ -52,6 +52,7 @@ from .task_models import (
     TaskDomainObservationResponse,
     TaskDomainObservationSubmission,
 )
+from . import _public_task_read as pr
 from .task_discovery_models import TaskDiscoveryPage, _discovery_query
 from .task_transport import (
     TaskAPIError,
@@ -434,10 +435,27 @@ class AgentTaskClient:
             params=params,
             maximum_attempts=3,
         )
-        page = _response_model(AgentTaskPage, _response_payload(response))
-        if self.definition_version == '1.1.0' and (page.schema_version != 'ln_church.agent_task_page.v1_1' or any(task.task_definition_version != '1.1.0' for task in page.tasks)):
-            raise TaskTransportError('TASK_RESPONSE_INVALID', request_bytes_sent=True)
-        return page
+        try:
+            from . import task_models as m
+            version=self.definition_version
+            page_model,row_model=(m.AgentTaskPageV11,m.AgentTaskListItemV11) if version=='1.1.0' else (m.AgentTaskPage,m.AgentTaskListItem)
+            data=pr.page_parts(_response_payload(response),'ln_church.agent_task_page.v1_1' if version=='1.1.0' else 'ln_church.agent_task_page.v1',limit=limit,cursor=cursor)
+            data['tasks']=[self._public_task_row(row_model,t,task_type,version) for t in data['tasks']]
+            return pr.parse(page_model,data)
+        except (ValueError,TypeError,KeyError):
+            raise TaskTransportError('TASK_RESPONSE_INVALID',request_bytes_sent=True) from None
+
+    def _public_task_row(self, model, value, kind, version, *, task_id=None):
+        pr.identity(value,kind,version,task_id=task_id)
+        from .task_contract import PUBLIC_API_ORIGIN
+        expected=PUBLIC_API_ORIGIN+'/agent-task-specs/'+kind+'/'+version+'/'+value['task_definition_digest']+'/manifest.json'
+        if value.get('manifest_url')!=expected:
+            raise ValueError('Invalid public Discovery manifest URL.')
+        # SHA-256 of the original 1.0.0 manifest bytes (Git blob
+        # 57a0cee5e28d2d70def2e3ab419abe5da29e7824), not the definition digest.
+        if version=='1.0.0' and value.get('manifest_sha256')!='77d6960e6ecb45c85cc63728cf930ad8977026083253280e64153be48b92e1f9':
+            raise ValueError('Invalid public Discovery manifest hash.')
+        return pr.discovery_row_data(value, version, detail=task_id is not None)
 
     def _get_task(
         self,
@@ -464,12 +482,19 @@ class AgentTaskClient:
             _total_timeout_seconds=_total_timeout_seconds,
             _exchange_budget=_exchange_budget,
         )
-        task = _response_model(AgentTask, _response_payload(response))
-        if task.task_id != canonical_task_id:
-            raise TaskTransportError(
-                "TASK_RESPONSE_INVALID", request_bytes_sent=True
-            )
-        return task
+        try:
+            from . import task_models as m
+            payload=_response_payload(response)
+            # This ID request has no version selector.
+            version=payload.get('task_definition_version')
+            model={'1.0.0':m.AgentTask,'1.1.0':m.AgentTaskV11}[version]
+            data=self._public_task_row(model,payload,TASK_TYPE_PAYMENT_SURFACE_DISCOVERY,version,task_id=canonical_task_id)
+            task=pr.parse(model,data)
+            if len(task.execution_summaries)>limit or (cursor is not None and task.execution_summaries_next_cursor==cursor):
+                raise ValueError('Invalid Task detail continuation.')
+            return task
+        except (ValueError,TypeError,KeyError):
+            raise TaskTransportError('TASK_RESPONSE_INVALID',request_bytes_sent=True) from None
 
     @_public_client_error_boundary
     def get_task(

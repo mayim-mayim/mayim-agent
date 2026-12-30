@@ -93,7 +93,8 @@ def prepare(client, metadata, manifest, control_key, timeout):
         raise ValueError('Invalid Scheduled payment preview.')
     _requirements(metadata, challenge['accepts'][0])
     # The Gateway publishes the existing owner preview in the 402 body.
-    validate_economic_wire('scheduled_mag', 'registration-preview', value)
+    from ._product_response import economic_wire
+    value=economic_wire('scheduled_mag','registration-preview',value)
     if value['registration_intent_id'] != metadata['registration_intent_id']:
         raise ValueError('Changed Scheduled registration identity.')
     quote = ScheduledRegistrationQuote(body, challenge)
@@ -115,7 +116,8 @@ def submit(client, operation, replay, timeout):
             q = operation._quote
             status, _, value = client._send(PATH, q._body, timeout, operation._header, private_headers=q._headers)
             if status in (200, 201):
-                validate_economic_wire('scheduled_mag', 'registration-result', value)
+                from ._product_response import economic_wire
+                value=economic_wire('scheduled_mag','registration-result',value)
                 if any(value[k] != q._metadata[k] for k in ('registration_intent_id','task_type','scheduled_at','plan_id')):
                     raise ValueError('Changed Scheduled result identity.')
                 import hashlib
@@ -134,7 +136,8 @@ def read(client, ref, control_key, timeout):
         method='GET', private_headers=_headers(control_key))
     if status != 200:
         raise OfferRegistrationError('REGISTRATION_REJECTED', status_code=status)
-    validate_economic_wire('scheduled_mag', 'registration-recovery-status', value)
+    from ._product_response import economic_wire
+    value=economic_wire('scheduled_mag','registration-recovery-status',value)
     if value['registration_intent_id'] != ref:
         raise ValueError('Changed Scheduled recovery identity.')
     return copy.deepcopy(value)

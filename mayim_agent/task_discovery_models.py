@@ -64,6 +64,9 @@ _TUPLES = {
     ('endpoint_choice_reason.v2', '2.1.0'): (
         'ln_church.agent_task.endpoint_choice_reason.v2_1',
         '4d7cb9d024ae41f60898146e4dbcd7ea3be63a33a9e8c0d01696192abe8f1b56'),
+    ('endpoint_choice_reason.v2', '2.2.0'): (
+        'ln_church.agent_task.endpoint_choice_reason.v2_2',
+        'af28c06652ac42c9b3ec95eff86a65901f3a732c6c8fda68a82911808f131a88'),
     ('structured_response.v3', '3.0.0'): (
         'ln_church.agent_task.structured_response.v3',
         '4d2b8f711b2273fba5215bbcfd767df1145d30a91ee9ea5711437e791616b274'),
