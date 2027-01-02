@@ -90,6 +90,9 @@ def economic_wire(family, kind, value):
     """Use the original pack to select output values without full-wire checks."""
     import json
     from ._contract_schema import load_economic_pack
+    if family in ('choice', 'structured') and value.get('schema_version','').endswith(
+            '.v2_6' if family == 'choice' else '.v3_4'):
+        family += '_participation'
     if family in ('choice','structured'):
         suffix='.v2_5' if family=='choice' else '.v3_3'
         if value.get('schema_version','').endswith(suffix):
@@ -97,7 +100,7 @@ def economic_wire(family, kind, value):
     if family in ('immediate','paid','choice','structured') and value.get('schema_version','').endswith(('.v2_4','.v3_2')):
         family += '_mag'
     resources=load_economic_pack(family)['resources']
-    if family in ('paid','paid_mag','choice','choice_mag','choice_review'):
+    if family in ('paid','paid_mag','choice','choice_mag','choice_review','choice_participation'):
         root=json.loads(resources['wire-contract.json'])
         schema=root['$defs'][kind]
     else:

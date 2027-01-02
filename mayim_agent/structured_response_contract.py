@@ -60,8 +60,8 @@ PACK_SOURCE = {'commit': '235bc8de9ce60d32e467d2c1476cf9a6eeb6ab0e',
  'tree': 'db40a399648ff494c5e2298b25e03ccd9addc5cb'}
 
 
-STRUCTURED_WIRE_VERSIONS = {'3.0.0': 'v3', '3.1.0': 'v3_1', '3.2.0': 'v3_2', '3.3.0': 'v3_3'}
-STRUCTURED_ECONOMIC_PACKS = {'3.1.0': 'structured', '3.2.0': 'structured_mag', '3.3.0': 'structured_review'}
+STRUCTURED_WIRE_VERSIONS = {'3.0.0': 'v3', '3.1.0': 'v3_1', '3.2.0': 'v3_2', '3.3.0': 'v3_3', '3.4.0': 'v3_4'}
+STRUCTURED_ECONOMIC_PACKS = {'3.1.0': 'structured', '3.2.0': 'structured_mag', '3.3.0': 'structured_review', '3.4.0': 'structured_participation'}
 
 
 def validate_version(version):
@@ -97,8 +97,9 @@ def digest(value):
 
 def validate_wire(kind, value):
     from ._contract_schema import validate, validate_economic_wire
-    if version_of(value) in STRUCTURED_ECONOMIC_PACKS:
-        return validate_economic_wire('structured', kind, value)
+    version = version_of(value)
+    if version in STRUCTURED_ECONOMIC_PACKS:
+        return validate_economic_wire(STRUCTURED_ECONOMIC_PACKS[version], kind, value)
     resources = load_contract_pack()['resources']
     definition = decode_json_object(resources[kind + '.schema.json'], 2097152)
     return validate(definition, value)
@@ -123,11 +124,24 @@ def terms_snapshot(value):
     fields = _TERM_FIELDS + (('economic_terms_revision', 'unfilled_refund_each_atomic')
                             if value.get('task_definition_version') in STRUCTURED_ECONOMIC_PACKS else ())
     version = value.get('task_definition_version')
-    if version == '3.2.0' or version == '3.3.0' and value.get('aps_kind') != 'PROFILE':
+    if version == '3.2.0' or version in ('3.3.0', '3.4.0') and value.get('aps_kind') != 'PROFILE':
         fields += ('activity_map_policy_id', 'activity_map_epoch')
-    if version == '3.3.0':
+    if version in ('3.3.0', '3.4.0'):
         fields += ('answer_review_policy_id',)
-    return {key: value[key] for key in fields if key in value}
+    if version == '3.4.0':
+        fields = tuple(k for k in fields if k != 'participation') + ('participation_conditions',)
+    result = {key: value[key] for key in fields if key in value}
+    if version == '3.4.0':
+        # Public detail may disclose a currently visible target; the saved
+        # terms digest binds only basis/mode. Do not retain the display ID
+        # in an execution snapshot. New Claim still obtains verified
+        # conditions from the dedicated endpoint.
+        import copy
+        p = copy.deepcopy(result['participation_conditions'])
+        if 'rules' in p:
+            p['rules'] = [{k: r[k] for k in ('basis', 'mode')} for r in p['rules']]
+        result['participation_conditions'] = p
+    return result
 
 
 class UnsupportedPublicConditionsTuple(ValueError):
@@ -181,7 +195,8 @@ def validate_public_conditions(value):
     if digest(terms) != value['terms_digest']:
         raise ValueError('Invalid public conditions digest.')
     validate_definition_items(terms['items'])
-    validate_participation(terms['participation'])
+    if version != '3.4.0':
+        validate_participation(terms['participation'])
     if terms['context_id'] is not None:
         validate_opaque_id(terms['context_id'], 'context_id')
     if 'evaluation_profile_digest' in terms:
@@ -194,7 +209,10 @@ def validate_public_conditions(value):
             raise ValueError('Invalid public conditions question bank binding.')
     if terms.get('aps_kind') == 'BLIND':
         context = terms.get('public_context') or {}
-        if 'target' in context or terms['participation'].get('source_task_id') is not None:
+        if version == '3.4.0':
+            if set(context) - {'purpose', 'field_parts', 'purpose_source', 'unspecified_policy_version'}:
+                raise ValueError('Invalid blind public conditions.')
+        elif 'target' in context or terms['participation'].get('source_task_id') is not None:
             raise ValueError('Invalid blind public conditions.')
 
 
@@ -233,7 +251,7 @@ def validate_saved_entitlement(status, terms):
         if quality['state'] == 'REJECTED' or amount != terms['reward']['compensation_amount_atomic']:
             raise ValueError('Invalid saved compensation amount.')
     elif kind == 'REJECTED':
-        reuse_rejected = (terms['task_definition_version'] == '3.3.0'
+        reuse_rejected = (terms['task_definition_version'] in ('3.3.0', '3.4.0')
                           and status['reward_exclusion_reason'] == 'SUSPECTED_REUSE'
                           and quality['state'] == 'PASSED')
         if (quality['state'] != 'REJECTED' and not reuse_rejected) or amount != '0':

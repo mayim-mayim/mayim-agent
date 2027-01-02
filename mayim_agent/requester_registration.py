@@ -63,21 +63,21 @@ class _Draft(_Private):
 
 
 class _Attempt(_Private):
-    def __init__(self, profile, path, body, envelope, authorization, terms, *, creator=None, binding=None):
+    def __init__(self, profile, path, body, envelope, authorization, terms, *, creator=None, binding=None, applied_conditions=None):
         self.profile, self.path, self.body, self.envelope = profile, path, body, envelope
         self.authorization, self.terms, self.binding, self.creator = authorization, terms, binding, creator
         self.payer = c.wire.address(authorization["from"])
         self.reference = c.operation_ref(profile, authorization)
-        self.expected_result = (body["schema_version"].replace("_request.", "_response.")
-                                if profile != c.APS else
-                                "ln_church.task_offer_registration_response.structured_response.v3_3")
+        self.expected_result = body["schema_version"].replace("_request.", "_response.")
+        self.applied_conditions=copy.deepcopy(applied_conditions)
         self.header = None
         self.dispatched = False
         self.signature_started = False
 
     def projection(self):
+        snapshot=self.terms if self.applied_conditions is None else dict(economic_terms=self.terms,conditions=self.applied_conditions)
         return dict(profile=self.profile, operation_ref=self.reference, payer=self.payer, chain_id=8453,
-                    phase="PREPARED_TO_SIGN", conditions_digest=c.wire.digest(self.terms))
+                    phase="PREPARED_TO_SIGN", conditions_digest=c.wire.digest(snapshot))
 
 
 class RequesterRegistrationClient(OfferRegistrationClient):
@@ -91,6 +91,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         super().__init__(**kwargs)
         self._drafts = {}
         self._handoff_handles = {}
+        self._handoff_versions = {}
         self._operations = {}
         self._attempts = {}
         self._lock = threading.RLock()
@@ -100,6 +101,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
             super().close()
             self._drafts.clear()
             self._handoff_handles.clear()
+            self._handoff_versions.clear()
             self._operations.clear()
             self._attempts.clear()
 
@@ -137,10 +139,12 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         from .task_economic_terms import selected_offer
         terms = validate_economic_terms(family, draft.input["economic_terms"])
         try:
-            contract = selected_offer(family, self._economic_offers_response(family, timeout), terms)
+            from ._requester_participation_input import participation_input
+            explicit,_=participation_input(draft.kind,draft.input)
+            contract = selected_offer(family, self._economic_offers_response(family, timeout, participation_version=explicit), terms)
         except (ValueError,KeyError,TypeError):
             raise c.RequesterRegistrationError("terms_confirmation_required") from None
-        expected = "2.5.0" if family == _CHOICES else "3.3.0"
+        expected = ("2.6.0" if explicit else "2.5.0") if family == _CHOICES else ("3.4.0" if explicit else "3.3.0")
         c.require(contract.get("task_definition_version") == expected and
                   all(contract.get(key) == draft.input[key] for key in c.POLICY_FIELDS), "terms_confirmation_required")
         if draft.kind == "template_add":
@@ -149,9 +153,11 @@ class RequesterRegistrationClient(OfferRegistrationClient):
 
     def _template_offer(self, draft, timeout):
         req = draft.input
-        value = c.request_json(self, "/api/survey/templates/" + req["template_id"], None, timeout, method="GET")
+        explicit="country_rule" in req
+        value = c.request_json(self, "/api/survey/templates/" + req["template_id"], None, timeout, method="GET",
+                               query="participation_version=1" if explicit else None)
         meta, data = value["meta"], value["data"]
-        c.require(value["schema_version"] in ("ln_church.survey_catalog.v2", "ln_church.survey_catalog.v3")
+        c.require(value["schema_version"] in (("ln_church.survey_catalog.v4",) if explicit else ("ln_church.survey_catalog.v2", "ln_church.survey_catalog.v3"))
                   and value["state"] == "ready" and data.get("registration_availability") == "available"
                   and all(meta.get(key) == req[key] for key in ("template_id", "revision", "content_digest")),
                   "terms_confirmation_required")
@@ -164,7 +170,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         c.require(len(matches) == 1, "terms_confirmation_required")
         selected = matches[0]
         c.require(project(schema, selected["economic_terms"]) == req["economic_terms"]
-                  and selected.get("task_definition_version") == "2.5.0"
+                  and selected.get("task_definition_version") == ("2.6.0" if explicit else "2.5.0")
                   and all(selected.get(key) == req[key] for key in c.POLICY_FIELDS),
                   "terms_confirmation_required")
         draft.creator = c.wire.address(data["creator_wallet"])
@@ -227,6 +233,27 @@ class RequesterRegistrationClient(OfferRegistrationClient):
             return self.review_prepared(handle)
 
     @c.boundary
+    def select_initial_aps_service_exclusion(self, handle, service_id, *, timeout_seconds=20.0):
+        """Explicit user choice; invalidate the old draft and re-prepare from scratch."""
+        handle,draft=self._resolve(handle)
+        with draft.lock:
+            c.require(draft.kind=="aps_new" and draft.handoff is None and draft.attempt is None and
+                      draft.preparation is not None and draft.preparation["state"]=="READY","INVALID_HANDLE")
+            from ._aps_initial_participation import explicit_service_edit
+            from ._requester_participation_input import normalized_conditions
+            inp=copy.deepcopy(draft.input)
+            inp.update(normalized_conditions(draft.kind,inp))
+            edited=explicit_service_edit(inp,draft.preparation,selected_service_id=service_id,
+                input_digest=draft.preparation["input_digest"],response_schema="ln_church.aps_preparation.v3",
+                preparation_profile="aps-preparation.v4",purchase_started=False)
+            # Discard the old unsigned challenge and quote even if re-preparation fails.
+            draft.phase="INVALIDATED"
+            draft.envelope=draft.quote=draft.body=None
+            with self._lock:
+                del self._drafts[handle.handle_id]
+            return self._prepare_aps("aps_new",edited,None,timeout_seconds)
+
+    @c.boundary
     def renew_aps_quote(self, handle, *, input=None, source_proof=None, timeout_seconds=20.0):
         """Explicitly renew an expired, unbound quote against the same prepared input."""
         handle, draft = self._resolve(handle)
@@ -237,7 +264,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
             old_input = draft.input
             new = aps.draft_input(draft.kind, input) if input is not None else old_input
             c.require(all(new.get(key) == old_input.get(key) for key in (
-                *aps.PREPARE_FIELDS, "source_study_id", "plan_id", "profile_selected")), "REQUEST_INVALID")
+                *aps.PREPARE_FIELDS, *aps.PARTICIPATION_FIELDS, "source_study_id", "plan_id", "profile_selected")), "REQUEST_INVALID")
             replay = self._clock() < draft.expires_at
             if replay:
                 c.require(draft.previous_quote is not None, "REQUEST_INVALID")
@@ -299,6 +326,13 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                     terms = draft.handoff.confirmation["economic_terms"]
                 result.update(economic_terms=terms, conditions_digest=c.wire.digest(terms),
                               input_digest=c.wire.digest(draft.input))
+            if draft.input is not None and "country_rule" in draft.input:
+                from ._requester_participation_input import normalized_conditions
+                result["requested_conditions"]=normalized_conditions(draft.kind,draft.input)
+                if draft.handoff and draft.handoff.confirmation and "applied_conditions" in draft.handoff.confirmation:
+                    result["applied_conditions"]=copy.deepcopy(draft.handoff.confirmation["applied_conditions"])
+                snapshot=dict(economic_terms=terms,conditions=result.get("applied_conditions",result["requested_conditions"]))
+                result["conditions_digest"]=c.wire.digest(snapshot)
             if draft.envelope is not None:
                 result["total_atomic"] = draft.envelope["accepted"]["amount"]
                 result["pay_to"] = c.wire.address(draft.envelope["accepted"]["payTo"])
@@ -325,13 +359,30 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         with draft.lock:
             c.require(draft.attempt is None and draft.input is not None
                       and draft.phase in ("PREPARED", "READY"), "original_registration_required")
-            return handoff_wire.create(self, draft, timeout_seconds)
+            result = handoff_wire.create(self, draft, timeout_seconds)
+            key = handoff_wire.parse_url(result["handoff_url"])
+            with self._lock:
+                self._handoff_versions[key] = draft.handoff.wire_version - 1
+            return result
+
+    def _handoff_read_version(self, url, participation_version):
+        key = handoff_wire.parse_url(url)
+        c.require(participation_version is None or type(participation_version) is int and participation_version in (0, 1),
+                  "REQUEST_INVALID")
+        with self._lock:
+            known = self._handoff_versions.get(key)
+        c.require(known is None or participation_version is None or known == participation_version, "REQUEST_INVALID")
+        return known if known is not None else participation_version
 
     @c.boundary
-    def read_handoff(self, url, source_proof=None, *, timeout_seconds=20.0):
-        handoff, projection = handoff_wire.read(self, url, source_proof, timeout_seconds)
+    def read_handoff(self, url, source_proof=None, *, participation_version=None, timeout_seconds=20.0):
+        selected = self._handoff_read_version(url, participation_version)
+        handoff, projection = handoff_wire.read(self, url, source_proof, timeout_seconds, participation_version=selected)
         key = (handoff.id, handoff.token)
+        version_key = handoff_wire.parse_url(url)
         with self._lock:
+            c.require(self._handoff_versions.get(version_key, handoff.wire_version - 1) == handoff.wire_version - 1)
+            self._handoff_versions[version_key] = handoff.wire_version - 1
             handle = self._handoff_handles.get(key)
             if handle is None:
                 draft = _Draft(handoff.kind, handoff.input, source_proof)
@@ -342,7 +393,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         _, draft = self._resolve(handle)
         with draft.lock:
             saved = draft.handoff
-            c.require(saved.snapshot == handoff.snapshot and saved.expires_at == handoff.expires_at)
+            c.require(saved.snapshot == handoff.snapshot and saved.expires_at == handoff.expires_at and saved.wire_version==handoff.wire_version)
             if source_proof is not None:
                 draft.source_proof = saved.source_proof = source_proof
             if draft.phase == "READY":
@@ -366,8 +417,10 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                 raise
             draft.input = draft.handoff.input
             draft.phase, draft.envelope = "CONFIRMED", envelope
-            review = dict(self.review_prepared(handle), economic_terms=terms, conditions_digest=c.wire.digest(terms),
+            review = dict(self.review_prepared(handle), economic_terms=terms,
                           preview=draft.handoff.confirmation["preview"])
+            if "applied_conditions" in draft.handoff.confirmation:
+                review["applied_conditions"]=draft.handoff.confirmation["applied_conditions"]
             if draft.handoff.previous_review is not None:
                 review.update(draft.handoff.previous_review)
             return c.public_value(review, draft.secret_values())
@@ -376,7 +429,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
         payer = c.signer_address(signer)
         c.require(callable(mandate), "MANDATE_REQUIRED")
         handoff = draft.handoff
-        preview = handoff.confirmation["preview"] if handoff is not None else None
+        preview = handoff.confirmation["preview"] if handoff is not None else (draft.quote["preview"] if draft.quote and "applied_conditions" in draft.quote else None)
         # The host receives the supplied target and applicable private input
         # locally so its existing policy can match the action deterministically.
         request = dict(operation_kind=draft.kind, payer=payer, chain_id=8453,
@@ -384,6 +437,15 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                        pay_to=c.wire.address(envelope["accepted"]["payTo"]),
                        conditions_digest=c.wire.digest(terms), economic_terms=terms,
                        input=draft.input, preview=c.public_value(preview, draft.secret_values()))
+        if "country_rule" in draft.input:
+            from ._requester_participation_input import normalized_conditions
+            requested=normalized_conditions(draft.kind,draft.input)
+            applied=(draft.handoff.confirmation.get("applied_conditions") if draft.handoff else
+                     draft.quote.get("applied_conditions") if draft.quote else None)
+            request["requested_conditions"]=requested
+            if applied is not None:
+                request["applied_conditions"]=applied
+            request["conditions_digest"]=c.wire.digest(dict(economic_terms=terms,conditions=applied if applied is not None else requested))
         allowed = mandate(copy.deepcopy(request))
         c.require(allowed is True, "MANDATE_REQUIRED")
         c.require(c.signer_address(signer) == payer, "SIGNING_FAILED")
@@ -416,7 +478,7 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                     c.require(self.describe_operation(bound["operation_ref"])["phase"] != "TERMINAL_NO_CHARGE")
                     draft.attempt = _Attempt(profile, path, bound["purchase_request"], envelope,
                                              bound["authorization"], terms, creator=draft.creator,
-                                             binding=bound["binding_id"])
+                                             binding=bound["binding_id"],applied_conditions=confirmation.get("applied_conditions"))
             else:
                 if profile == c.APS:
                     c.require(draft.quote is not None, "APS_PREPARATION_PENDING")
@@ -435,7 +497,8 @@ class RequesterRegistrationClient(OfferRegistrationClient):
                     auth = {"from": payer, "to": current["accepted"]["payTo"], "value": amount,
                             "validAfter": "0", "validBefore": str(expires), "nonce": "0x" + secrets.token_hex(32)}
                     c.check_authorization(auth, payer, current["accepted"], now)
-                    draft.attempt = _Attempt(profile, path, draft.body, current, auth, terms, creator=draft.creator)
+                    draft.attempt = _Attempt(profile, path, draft.body, current, auth, terms, creator=draft.creator,
+                                             applied_conditions=draft.quote.get("applied_conditions") if draft.quote else None)
             attempt = draft.attempt
             c.require(attempt.payer == payer, "original_registration_required")
             return self._purchase_attempt(attempt, signer, timeout_seconds)

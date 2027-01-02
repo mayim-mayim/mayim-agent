@@ -1,0 +1,2364 @@
+{
+  "schema_version": "ln_church.survey_template_registration_guide.v6",
+  "specification_commit": "afdff9c370c07e53b476cc5fc9193f2ba6ce5e39",
+  "aggregation_contract": "survey-template-quality-reward-aware-v2",
+  "requester_wallet_guide_url": "https://kari.mayim-mayim.com/agent-wallet/SKILL.md",
+  "paths": {
+    "/api/bazaar/survey-templates": {
+      "post": {
+        "request": {
+          "$ref": "https://kari.mayim-mayim.com/agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json#/template"
+        },
+        "committed": {
+          "$ref": "#/schemas/TemplateRegistrationResultV7"
+        }
+      }
+    },
+    "/api/bazaar/survey-tasks": {
+      "post": {
+        "request": {
+          "$ref": "https://kari.mayim-mayim.com/agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json#/task"
+        },
+        "committed": {
+          "$ref": "#/schemas/TaskRegistrationResultV6"
+        }
+      }
+    },
+    "/api/survey/templates/{template_id}/answers": {
+      "get": {
+        "response": {
+          "$ref": "#/schemas/SurveyCatalogTemplateAnswersResponseV2"
+        },
+        "query": {
+          "participation_version": {
+            "const": "1"
+          }
+        }
+      }
+    },
+    "/api/survey/tasks/{task_id}": {
+      "get": {
+        "response": {
+          "$ref": "#/schemas/SurveyCatalogTaskResultResponseV2"
+        },
+        "query": {
+          "participation_version": {
+            "const": "1"
+          }
+        }
+      }
+    },
+    "/api/survey/templates": {
+      "get": {
+        "query": {
+          "participation_version": {
+            "const": "1"
+          }
+        },
+        "response": {
+          "$ref": "#/schemas/SurveyCatalogTemplateListResponseV4"
+        }
+      }
+    },
+    "/api/survey/templates/{template_id}": {
+      "get": {
+        "query": {
+          "participation_version": {
+            "const": "1"
+          }
+        },
+        "response": {
+          "$ref": "#/schemas/SurveyCatalogTemplateDetailResponseV4"
+        }
+      }
+    },
+    "/api/survey/templates/{template_id}/tasks": {
+      "get": {
+        "query": {
+          "participation_version": {
+            "const": "1"
+          }
+        },
+        "response": {
+          "$ref": "#/schemas/SurveyCatalogTaskHistoryResponseV4"
+        }
+      }
+    }
+  },
+  "schemas": {
+    "RewardAwareSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted_answer_count",
+        "unique_reward_wallet_count",
+        "included_answer_count",
+        "excluded_low_quality_answer_count",
+        "unrated_answer_count",
+        "included_unique_reward_wallet_count",
+        "options",
+        "distribution_answer_count",
+        "distribution_unique_reward_wallet_count"
+      ],
+      "properties": {
+        "accepted_answer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "All public accepted answers in B; B = included + excluded_low_quality + unrated. This field remains the all-answer count."
+        },
+        "unique_reward_wallet_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Distinct normalized reward wallets in all B; retains the existing meaning."
+        },
+        "included_answer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "G: officially adopted valid GRADED Jev q >= 0.70; distribution denominator."
+        },
+        "excluded_low_quality_answer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "L: officially adopted valid GRADED Jev q < 0.70, including q=0."
+        },
+        "unrated_answer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "U: no valid adopted q, including PENDING, unavailable evaluation and compensation without adopted q; not zero-score."
+        },
+        "included_unique_reward_wallet_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Distinct normalized 20-byte reward wallets within G; not an independent-Agent count."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "description": "Counts use the D population.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "option_id",
+              "count"
+            ],
+            "properties": {
+              "option_id": {
+                "type": "string",
+                "pattern": "^o[0-9]{2}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Included answer count for this option."
+              }
+            }
+          }
+        },
+        "distribution_answer_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "D, the distribution denominator and the sum of the option counts."
+        },
+        "distribution_unique_reward_wallet_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Distinct reward wallets among the D answers."
+        }
+      }
+    },
+    "RewardAwareAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer_id",
+        "task_id",
+        "template_id",
+        "revision",
+        "content_digest",
+        "option_id",
+        "option_text",
+        "answer_reason",
+        "accepted_at",
+        "reward_wallet",
+        "conditions_ref",
+        "aggregation_class",
+        "evaluation",
+        "payout",
+        "claim_connection",
+        "aggregation_conditions_ref"
+      ],
+      "properties": {
+        "answer_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "template_id": {
+          "type": "string"
+        },
+        "content_digest": {
+          "type": "string"
+        },
+        "option_id": {
+          "type": "string"
+        },
+        "option_text": {
+          "type": "string"
+        },
+        "answer_reason": {
+          "type": "string"
+        },
+        "conditions_ref": {
+          "type": "string"
+        },
+        "revision": {
+          "const": 1
+        },
+        "accepted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reward_wallet": {
+          "type": "string",
+          "pattern": "^0x[0-9a-f]{40}$"
+        },
+        "aggregation_class": {
+          "enum": [
+            "included",
+            "excluded_low_quality",
+            "unrated"
+          ],
+          "description": "Read-only class from the adopted Evaluation fact; payment state does not decide this class."
+        },
+        "evaluation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "is_correct",
+            "q",
+            "applied_coefficient",
+            "reward_basis",
+            "base_amount_atomic",
+            "approved_amount_atomic",
+            "evaluated_at"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "PENDING",
+                "GRADED",
+                "COMPENSATED"
+              ]
+            },
+            "is_correct": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "q": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^(?:0|1|0\\.[0-9]+)$",
+              "description": "Existing canonical decimal string for a valid adopted q; null for missing/invalid/unadopted q. Never a JavaScript number or compensation diagnostic."
+            },
+            "applied_coefficient": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reward_basis": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "base_amount_atomic": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "approved_amount_atomic": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "evaluated_at": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "payout": {
+          "type": "object",
+          "description": "Existing reward/payment state and public transaction fields; unchanged by aggregation."
+        },
+        "claim_connection": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Existing optional trusted Claim connection snapshot; ASN organization remains string/null/omitted."
+        },
+        "aggregation_conditions_ref": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "reward_eligibility": {
+          "enum": [
+            "ELIGIBLE",
+            "INELIGIBLE",
+            "PENDING"
+          ]
+        },
+        "reward_exclusion_reason": {
+          "enum": [
+            null,
+            "SUSPECTED_REUSE"
+          ]
+        },
+        "distribution_included": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "dependentRequired": {
+        "reward_eligibility": [
+          "reward_exclusion_reason",
+          "distribution_included"
+        ],
+        "reward_exclusion_reason": [
+          "reward_eligibility",
+          "distribution_included"
+        ],
+        "distribution_included": [
+          "reward_eligibility",
+          "reward_exclusion_reason"
+        ]
+      }
+    },
+    "SurveyCatalogTemplateAnswersResponseV2": {
+      "allOf": [
+        {
+          "$ref": "#/schemas/SurveyCatalogResponseV4"
+        },
+        {
+          "properties": {
+            "meta": {
+              "type": "object",
+              "required": [
+                "aggregation_contract",
+                "aggregation_conditions_ref"
+              ],
+              "properties": {
+                "aggregation_contract": {
+                  "const": "survey-template-quality-reward-aware-v2"
+                },
+                "aggregation_conditions_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Reward-neutral identity; each row retains its original complete conditions_ref. Null means unknown, never a guessed group."
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "ready"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "template",
+                  "summary",
+                  "answers"
+                ],
+                "properties": {
+                  "template": {
+                    "$ref": "#/schemas/TemplateParticipationDisplay"
+                  },
+                  "summary": {
+                    "$ref": "#/schemas/RewardAwareSummary"
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/schemas/RewardAwareAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SurveyCatalogTaskResultResponseV2": {
+      "allOf": [
+        {
+          "$ref": "#/schemas/SurveyCatalogResponseV4"
+        },
+        {
+          "properties": {
+            "meta": {
+              "type": "object",
+              "required": [
+                "aggregation_contract",
+                "aggregation_conditions_ref"
+              ],
+              "properties": {
+                "aggregation_contract": {
+                  "const": "survey-template-quality-reward-aware-v2"
+                },
+                "aggregation_conditions_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Reward-neutral identity; each row retains its original complete conditions_ref. Null means unknown, never a guessed group."
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "ready"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": [
+                  "task",
+                  "summary",
+                  "answers"
+                ],
+                "properties": {
+                  "task": {
+                    "$ref": "#/schemas/TaskParticipationDisplay"
+                  },
+                  "summary": {
+                    "$ref": "#/schemas/RewardAwareSummary"
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/schemas/RewardAwareAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "data": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "task": {
+                  "$ref": "#/schemas/TaskParticipationDisplay"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TemplateRegistrationResultV7": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.survey_template_registration_response.v7"
+        },
+        "registration_ref": {
+          "type": "string"
+        },
+        "template_id": {
+          "type": "string"
+        },
+        "content_digest": {
+          "type": "string"
+        },
+        "revision": {
+          "const": 1
+        },
+        "creator_wallet": {
+          "type": "string"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "template_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Original normalized Title, present on initial publication; omitted after authorized body deletion during same-operation recovery."
+        },
+        "initial_task_id": {
+          "type": "string"
+        },
+        "initial_task_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "initial_task_result_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "plan_amount_atomic": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 78,
+          "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+        },
+        "capacity_total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "economic_terms_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._~-]+$"
+        },
+        "terms_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "answer_review_policy_id": {
+          "const": "mag.answer-reuse-review.public.v1"
+        },
+        "applied_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "country_rule": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "ANY",
+                    "ALLOW",
+                    "DENY"
+                  ]
+                },
+                "codes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "AD",
+                      "AE",
+                      "AF",
+                      "AG",
+                      "AI",
+                      "AL",
+                      "AM",
+                      "AO",
+                      "AQ",
+                      "AR",
+                      "AS",
+                      "AT",
+                      "AU",
+                      "AW",
+                      "AX",
+                      "AZ",
+                      "BA",
+                      "BB",
+                      "BD",
+                      "BE",
+                      "BF",
+                      "BG",
+                      "BH",
+                      "BI",
+                      "BJ",
+                      "BL",
+                      "BM",
+                      "BN",
+                      "BO",
+                      "BQ",
+                      "BR",
+                      "BS",
+                      "BT",
+                      "BV",
+                      "BW",
+                      "BY",
+                      "BZ",
+                      "CA",
+                      "CC",
+                      "CD",
+                      "CF",
+                      "CG",
+                      "CH",
+                      "CI",
+                      "CK",
+                      "CL",
+                      "CM",
+                      "CN",
+                      "CO",
+                      "CR",
+                      "CU",
+                      "CV",
+                      "CW",
+                      "CX",
+                      "CY",
+                      "CZ",
+                      "DE",
+                      "DJ",
+                      "DK",
+                      "DM",
+                      "DO",
+                      "DZ",
+                      "EC",
+                      "EE",
+                      "EG",
+                      "EH",
+                      "ER",
+                      "ES",
+                      "ET",
+                      "FI",
+                      "FJ",
+                      "FK",
+                      "FM",
+                      "FO",
+                      "FR",
+                      "GA",
+                      "GB",
+                      "GD",
+                      "GE",
+                      "GF",
+                      "GG",
+                      "GH",
+                      "GI",
+                      "GL",
+                      "GM",
+                      "GN",
+                      "GP",
+                      "GQ",
+                      "GR",
+                      "GS",
+                      "GT",
+                      "GU",
+                      "GW",
+                      "GY",
+                      "HK",
+                      "HM",
+                      "HN",
+                      "HR",
+                      "HT",
+                      "HU",
+                      "ID",
+                      "IE",
+                      "IL",
+                      "IM",
+                      "IN",
+                      "IO",
+                      "IQ",
+                      "IR",
+                      "IS",
+                      "IT",
+                      "JE",
+                      "JM",
+                      "JO",
+                      "JP",
+                      "KE",
+                      "KG",
+                      "KH",
+                      "KI",
+                      "KM",
+                      "KN",
+                      "KP",
+                      "KR",
+                      "KW",
+                      "KY",
+                      "KZ",
+                      "LA",
+                      "LB",
+                      "LC",
+                      "LI",
+                      "LK",
+                      "LR",
+                      "LS",
+                      "LT",
+                      "LU",
+                      "LV",
+                      "LY",
+                      "MA",
+                      "MC",
+                      "MD",
+                      "ME",
+                      "MF",
+                      "MG",
+                      "MH",
+                      "MK",
+                      "ML",
+                      "MM",
+                      "MN",
+                      "MO",
+                      "MP",
+                      "MQ",
+                      "MR",
+                      "MS",
+                      "MT",
+                      "MU",
+                      "MV",
+                      "MW",
+                      "MX",
+                      "MY",
+                      "MZ",
+                      "NA",
+                      "NC",
+                      "NE",
+                      "NF",
+                      "NG",
+                      "NI",
+                      "NL",
+                      "NO",
+                      "NP",
+                      "NR",
+                      "NU",
+                      "NZ",
+                      "OM",
+                      "PA",
+                      "PE",
+                      "PF",
+                      "PG",
+                      "PH",
+                      "PK",
+                      "PL",
+                      "PM",
+                      "PN",
+                      "PR",
+                      "PS",
+                      "PT",
+                      "PW",
+                      "PY",
+                      "QA",
+                      "RE",
+                      "RO",
+                      "RS",
+                      "RU",
+                      "RW",
+                      "SA",
+                      "SB",
+                      "SC",
+                      "SD",
+                      "SE",
+                      "SG",
+                      "SH",
+                      "SI",
+                      "SJ",
+                      "SK",
+                      "SL",
+                      "SM",
+                      "SN",
+                      "SO",
+                      "SR",
+                      "SS",
+                      "ST",
+                      "SV",
+                      "SX",
+                      "SY",
+                      "SZ",
+                      "TC",
+                      "TD",
+                      "TF",
+                      "TG",
+                      "TH",
+                      "TJ",
+                      "TK",
+                      "TL",
+                      "TM",
+                      "TN",
+                      "TO",
+                      "TR",
+                      "TT",
+                      "TV",
+                      "TW",
+                      "TZ",
+                      "UA",
+                      "UG",
+                      "UM",
+                      "US",
+                      "UY",
+                      "UZ",
+                      "VA",
+                      "VC",
+                      "VE",
+                      "VG",
+                      "VI",
+                      "VN",
+                      "VU",
+                      "WF",
+                      "WS",
+                      "YE",
+                      "YT",
+                      "ZA",
+                      "ZM",
+                      "ZW"
+                    ]
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "codes"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "ANY"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "codes": {
+                        "maxItems": 0
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "codes": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ],
+              "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+            },
+            "exclude_template_participants": {
+              "type": "boolean"
+            },
+            "template_id": {
+              "type": "string",
+              "pattern": "^tpl_[a-f0-9]{32}$"
+            }
+          },
+          "required": [
+            "country_rule",
+            "exclude_template_participants"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "registration_ref",
+        "template_id",
+        "content_digest",
+        "revision",
+        "creator_wallet",
+        "published_at",
+        "template_url",
+        "initial_task_id",
+        "initial_task_url",
+        "initial_task_result_url",
+        "plan_amount_atomic",
+        "capacity_total",
+        "economic_terms_revision",
+        "terms_digest",
+        "answer_review_policy_id",
+        "applied_conditions"
+      ],
+      "additionalProperties": false
+    },
+    "TaskRegistrationResultV6": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.survey_template_task_registration_response.v6"
+        },
+        "registration_ref": {
+          "type": "string"
+        },
+        "template_id": {
+          "type": "string"
+        },
+        "content_digest": {
+          "type": "string"
+        },
+        "revision": {
+          "const": 1
+        },
+        "task_id": {
+          "type": "string"
+        },
+        "task_type": {
+          "const": "endpoint_choice_reason.v2"
+        },
+        "task_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "result_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "listing_ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "plan_amount_atomic": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$",
+          "maxLength": 78,
+          "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+        },
+        "capacity_total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "creator_reward": {
+          "$ref": "https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v4.json#/schemas/SurveyCreatorRewardV2"
+        },
+        "economic_terms_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9._~-]+$"
+        },
+        "terms_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "answer_review_policy_id": {
+          "const": "mag.answer-reuse-review.public.v1"
+        },
+        "applied_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "country_rule": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "ANY",
+                    "ALLOW",
+                    "DENY"
+                  ]
+                },
+                "codes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "AD",
+                      "AE",
+                      "AF",
+                      "AG",
+                      "AI",
+                      "AL",
+                      "AM",
+                      "AO",
+                      "AQ",
+                      "AR",
+                      "AS",
+                      "AT",
+                      "AU",
+                      "AW",
+                      "AX",
+                      "AZ",
+                      "BA",
+                      "BB",
+                      "BD",
+                      "BE",
+                      "BF",
+                      "BG",
+                      "BH",
+                      "BI",
+                      "BJ",
+                      "BL",
+                      "BM",
+                      "BN",
+                      "BO",
+                      "BQ",
+                      "BR",
+                      "BS",
+                      "BT",
+                      "BV",
+                      "BW",
+                      "BY",
+                      "BZ",
+                      "CA",
+                      "CC",
+                      "CD",
+                      "CF",
+                      "CG",
+                      "CH",
+                      "CI",
+                      "CK",
+                      "CL",
+                      "CM",
+                      "CN",
+                      "CO",
+                      "CR",
+                      "CU",
+                      "CV",
+                      "CW",
+                      "CX",
+                      "CY",
+                      "CZ",
+                      "DE",
+                      "DJ",
+                      "DK",
+                      "DM",
+                      "DO",
+                      "DZ",
+                      "EC",
+                      "EE",
+                      "EG",
+                      "EH",
+                      "ER",
+                      "ES",
+                      "ET",
+                      "FI",
+                      "FJ",
+                      "FK",
+                      "FM",
+                      "FO",
+                      "FR",
+                      "GA",
+                      "GB",
+                      "GD",
+                      "GE",
+                      "GF",
+                      "GG",
+                      "GH",
+                      "GI",
+                      "GL",
+                      "GM",
+                      "GN",
+                      "GP",
+                      "GQ",
+                      "GR",
+                      "GS",
+                      "GT",
+                      "GU",
+                      "GW",
+                      "GY",
+                      "HK",
+                      "HM",
+                      "HN",
+                      "HR",
+                      "HT",
+                      "HU",
+                      "ID",
+                      "IE",
+                      "IL",
+                      "IM",
+                      "IN",
+                      "IO",
+                      "IQ",
+                      "IR",
+                      "IS",
+                      "IT",
+                      "JE",
+                      "JM",
+                      "JO",
+                      "JP",
+                      "KE",
+                      "KG",
+                      "KH",
+                      "KI",
+                      "KM",
+                      "KN",
+                      "KP",
+                      "KR",
+                      "KW",
+                      "KY",
+                      "KZ",
+                      "LA",
+                      "LB",
+                      "LC",
+                      "LI",
+                      "LK",
+                      "LR",
+                      "LS",
+                      "LT",
+                      "LU",
+                      "LV",
+                      "LY",
+                      "MA",
+                      "MC",
+                      "MD",
+                      "ME",
+                      "MF",
+                      "MG",
+                      "MH",
+                      "MK",
+                      "ML",
+                      "MM",
+                      "MN",
+                      "MO",
+                      "MP",
+                      "MQ",
+                      "MR",
+                      "MS",
+                      "MT",
+                      "MU",
+                      "MV",
+                      "MW",
+                      "MX",
+                      "MY",
+                      "MZ",
+                      "NA",
+                      "NC",
+                      "NE",
+                      "NF",
+                      "NG",
+                      "NI",
+                      "NL",
+                      "NO",
+                      "NP",
+                      "NR",
+                      "NU",
+                      "NZ",
+                      "OM",
+                      "PA",
+                      "PE",
+                      "PF",
+                      "PG",
+                      "PH",
+                      "PK",
+                      "PL",
+                      "PM",
+                      "PN",
+                      "PR",
+                      "PS",
+                      "PT",
+                      "PW",
+                      "PY",
+                      "QA",
+                      "RE",
+                      "RO",
+                      "RS",
+                      "RU",
+                      "RW",
+                      "SA",
+                      "SB",
+                      "SC",
+                      "SD",
+                      "SE",
+                      "SG",
+                      "SH",
+                      "SI",
+                      "SJ",
+                      "SK",
+                      "SL",
+                      "SM",
+                      "SN",
+                      "SO",
+                      "SR",
+                      "SS",
+                      "ST",
+                      "SV",
+                      "SX",
+                      "SY",
+                      "SZ",
+                      "TC",
+                      "TD",
+                      "TF",
+                      "TG",
+                      "TH",
+                      "TJ",
+                      "TK",
+                      "TL",
+                      "TM",
+                      "TN",
+                      "TO",
+                      "TR",
+                      "TT",
+                      "TV",
+                      "TW",
+                      "TZ",
+                      "UA",
+                      "UG",
+                      "UM",
+                      "US",
+                      "UY",
+                      "UZ",
+                      "VA",
+                      "VC",
+                      "VE",
+                      "VG",
+                      "VI",
+                      "VN",
+                      "VU",
+                      "WF",
+                      "WS",
+                      "YE",
+                      "YT",
+                      "ZA",
+                      "ZM",
+                      "ZW"
+                    ]
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "codes"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "ANY"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "codes": {
+                        "maxItems": 0
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "codes": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ],
+              "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+            },
+            "exclude_template_participants": {
+              "type": "boolean"
+            },
+            "template_id": {
+              "type": "string",
+              "pattern": "^tpl_[a-f0-9]{32}$"
+            }
+          },
+          "required": [
+            "country_rule",
+            "exclude_template_participants"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "registration_ref",
+        "template_id",
+        "content_digest",
+        "revision",
+        "task_id",
+        "task_type",
+        "task_url",
+        "result_url",
+        "published_at",
+        "listing_ends_at",
+        "plan_amount_atomic",
+        "capacity_total",
+        "creator_reward",
+        "economic_terms_revision",
+        "terms_digest",
+        "answer_review_policy_id",
+        "applied_conditions"
+      ],
+      "additionalProperties": false
+    },
+    "RegistrationOfferV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "economic_terms",
+        "economic_terms_digest",
+        "conditions_ref",
+        "task_definition_version",
+        "answer_review_policy_id",
+        "activity_map_policy_id",
+        "activity_map_epoch"
+      ],
+      "properties": {
+        "economic_terms": {
+          "$ref": "https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v4.json#/schemas/SurveyTaskRegistrationRequestV3/properties/economic_terms"
+        },
+        "economic_terms_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "conditions_ref": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "task_definition_version": {
+          "const": "2.6.0"
+        },
+        "answer_review_policy_id": {
+          "const": "mag.answer-reuse-review.public.v1"
+        },
+        "activity_map_policy_id": {
+          "const": "mag.activity-map.public.v1"
+        },
+        "activity_map_epoch": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+        }
+      }
+    },
+    "SurveyCatalogResponseV4": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "state",
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.survey_catalog.v4"
+        },
+        "state": {
+          "enum": [
+            "ready",
+            "accepting",
+            "reflection_pending",
+            "unavailable"
+          ]
+        },
+        "data": {
+          "type": [
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "meta": {
+          "type": "object",
+          "required": [
+            "as_of",
+            "reflected_at",
+            "projection_generation"
+          ],
+          "properties": {
+            "as_of": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reflected_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "projection_generation": {
+              "type": "integer"
+            }
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TemplateParticipationDisplay": {
+      "allOf": [
+        {
+          "$ref": "https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v4.json#/schemas/SurveyCatalogTemplateTitle"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "country_rule": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "ANY",
+                    "ALLOW",
+                    "DENY"
+                  ]
+                },
+                "codes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "AD",
+                      "AE",
+                      "AF",
+                      "AG",
+                      "AI",
+                      "AL",
+                      "AM",
+                      "AO",
+                      "AQ",
+                      "AR",
+                      "AS",
+                      "AT",
+                      "AU",
+                      "AW",
+                      "AX",
+                      "AZ",
+                      "BA",
+                      "BB",
+                      "BD",
+                      "BE",
+                      "BF",
+                      "BG",
+                      "BH",
+                      "BI",
+                      "BJ",
+                      "BL",
+                      "BM",
+                      "BN",
+                      "BO",
+                      "BQ",
+                      "BR",
+                      "BS",
+                      "BT",
+                      "BV",
+                      "BW",
+                      "BY",
+                      "BZ",
+                      "CA",
+                      "CC",
+                      "CD",
+                      "CF",
+                      "CG",
+                      "CH",
+                      "CI",
+                      "CK",
+                      "CL",
+                      "CM",
+                      "CN",
+                      "CO",
+                      "CR",
+                      "CU",
+                      "CV",
+                      "CW",
+                      "CX",
+                      "CY",
+                      "CZ",
+                      "DE",
+                      "DJ",
+                      "DK",
+                      "DM",
+                      "DO",
+                      "DZ",
+                      "EC",
+                      "EE",
+                      "EG",
+                      "EH",
+                      "ER",
+                      "ES",
+                      "ET",
+                      "FI",
+                      "FJ",
+                      "FK",
+                      "FM",
+                      "FO",
+                      "FR",
+                      "GA",
+                      "GB",
+                      "GD",
+                      "GE",
+                      "GF",
+                      "GG",
+                      "GH",
+                      "GI",
+                      "GL",
+                      "GM",
+                      "GN",
+                      "GP",
+                      "GQ",
+                      "GR",
+                      "GS",
+                      "GT",
+                      "GU",
+                      "GW",
+                      "GY",
+                      "HK",
+                      "HM",
+                      "HN",
+                      "HR",
+                      "HT",
+                      "HU",
+                      "ID",
+                      "IE",
+                      "IL",
+                      "IM",
+                      "IN",
+                      "IO",
+                      "IQ",
+                      "IR",
+                      "IS",
+                      "IT",
+                      "JE",
+                      "JM",
+                      "JO",
+                      "JP",
+                      "KE",
+                      "KG",
+                      "KH",
+                      "KI",
+                      "KM",
+                      "KN",
+                      "KP",
+                      "KR",
+                      "KW",
+                      "KY",
+                      "KZ",
+                      "LA",
+                      "LB",
+                      "LC",
+                      "LI",
+                      "LK",
+                      "LR",
+                      "LS",
+                      "LT",
+                      "LU",
+                      "LV",
+                      "LY",
+                      "MA",
+                      "MC",
+                      "MD",
+                      "ME",
+                      "MF",
+                      "MG",
+                      "MH",
+                      "MK",
+                      "ML",
+                      "MM",
+                      "MN",
+                      "MO",
+                      "MP",
+                      "MQ",
+                      "MR",
+                      "MS",
+                      "MT",
+                      "MU",
+                      "MV",
+                      "MW",
+                      "MX",
+                      "MY",
+                      "MZ",
+                      "NA",
+                      "NC",
+                      "NE",
+                      "NF",
+                      "NG",
+                      "NI",
+                      "NL",
+                      "NO",
+                      "NP",
+                      "NR",
+                      "NU",
+                      "NZ",
+                      "OM",
+                      "PA",
+                      "PE",
+                      "PF",
+                      "PG",
+                      "PH",
+                      "PK",
+                      "PL",
+                      "PM",
+                      "PN",
+                      "PR",
+                      "PS",
+                      "PT",
+                      "PW",
+                      "PY",
+                      "QA",
+                      "RE",
+                      "RO",
+                      "RS",
+                      "RU",
+                      "RW",
+                      "SA",
+                      "SB",
+                      "SC",
+                      "SD",
+                      "SE",
+                      "SG",
+                      "SH",
+                      "SI",
+                      "SJ",
+                      "SK",
+                      "SL",
+                      "SM",
+                      "SN",
+                      "SO",
+                      "SR",
+                      "SS",
+                      "ST",
+                      "SV",
+                      "SX",
+                      "SY",
+                      "SZ",
+                      "TC",
+                      "TD",
+                      "TF",
+                      "TG",
+                      "TH",
+                      "TJ",
+                      "TK",
+                      "TL",
+                      "TM",
+                      "TN",
+                      "TO",
+                      "TR",
+                      "TT",
+                      "TV",
+                      "TW",
+                      "TZ",
+                      "UA",
+                      "UG",
+                      "UM",
+                      "US",
+                      "UY",
+                      "UZ",
+                      "VA",
+                      "VC",
+                      "VE",
+                      "VG",
+                      "VI",
+                      "VN",
+                      "VU",
+                      "WF",
+                      "WS",
+                      "YE",
+                      "YT",
+                      "ZA",
+                      "ZM",
+                      "ZW"
+                    ]
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "codes"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "ANY"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "codes": {
+                        "maxItems": 0
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "codes": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ],
+              "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+            }
+          },
+          "required": [
+            "country_rule"
+          ]
+        }
+      ]
+    },
+    "TaskParticipationDisplay": {
+      "allOf": [
+        {
+          "$ref": "https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v4.json#/schemas/SurveyCatalogTaskTemplateDisplay"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "participation_conditions": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "country_rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "ALLOW",
+                        "DENY"
+                      ]
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "AD",
+                          "AE",
+                          "AF",
+                          "AG",
+                          "AI",
+                          "AL",
+                          "AM",
+                          "AO",
+                          "AQ",
+                          "AR",
+                          "AS",
+                          "AT",
+                          "AU",
+                          "AW",
+                          "AX",
+                          "AZ",
+                          "BA",
+                          "BB",
+                          "BD",
+                          "BE",
+                          "BF",
+                          "BG",
+                          "BH",
+                          "BI",
+                          "BJ",
+                          "BL",
+                          "BM",
+                          "BN",
+                          "BO",
+                          "BQ",
+                          "BR",
+                          "BS",
+                          "BT",
+                          "BV",
+                          "BW",
+                          "BY",
+                          "BZ",
+                          "CA",
+                          "CC",
+                          "CD",
+                          "CF",
+                          "CG",
+                          "CH",
+                          "CI",
+                          "CK",
+                          "CL",
+                          "CM",
+                          "CN",
+                          "CO",
+                          "CR",
+                          "CU",
+                          "CV",
+                          "CW",
+                          "CX",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DJ",
+                          "DK",
+                          "DM",
+                          "DO",
+                          "DZ",
+                          "EC",
+                          "EE",
+                          "EG",
+                          "EH",
+                          "ER",
+                          "ES",
+                          "ET",
+                          "FI",
+                          "FJ",
+                          "FK",
+                          "FM",
+                          "FO",
+                          "FR",
+                          "GA",
+                          "GB",
+                          "GD",
+                          "GE",
+                          "GF",
+                          "GG",
+                          "GH",
+                          "GI",
+                          "GL",
+                          "GM",
+                          "GN",
+                          "GP",
+                          "GQ",
+                          "GR",
+                          "GS",
+                          "GT",
+                          "GU",
+                          "GW",
+                          "GY",
+                          "HK",
+                          "HM",
+                          "HN",
+                          "HR",
+                          "HT",
+                          "HU",
+                          "ID",
+                          "IE",
+                          "IL",
+                          "IM",
+                          "IN",
+                          "IO",
+                          "IQ",
+                          "IR",
+                          "IS",
+                          "IT",
+                          "JE",
+                          "JM",
+                          "JO",
+                          "JP",
+                          "KE",
+                          "KG",
+                          "KH",
+                          "KI",
+                          "KM",
+                          "KN",
+                          "KP",
+                          "KR",
+                          "KW",
+                          "KY",
+                          "KZ",
+                          "LA",
+                          "LB",
+                          "LC",
+                          "LI",
+                          "LK",
+                          "LR",
+                          "LS",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "LY",
+                          "MA",
+                          "MC",
+                          "MD",
+                          "ME",
+                          "MF",
+                          "MG",
+                          "MH",
+                          "MK",
+                          "ML",
+                          "MM",
+                          "MN",
+                          "MO",
+                          "MP",
+                          "MQ",
+                          "MR",
+                          "MS",
+                          "MT",
+                          "MU",
+                          "MV",
+                          "MW",
+                          "MX",
+                          "MY",
+                          "MZ",
+                          "NA",
+                          "NC",
+                          "NE",
+                          "NF",
+                          "NG",
+                          "NI",
+                          "NL",
+                          "NO",
+                          "NP",
+                          "NR",
+                          "NU",
+                          "NZ",
+                          "OM",
+                          "PA",
+                          "PE",
+                          "PF",
+                          "PG",
+                          "PH",
+                          "PK",
+                          "PL",
+                          "PM",
+                          "PN",
+                          "PR",
+                          "PS",
+                          "PT",
+                          "PW",
+                          "PY",
+                          "QA",
+                          "RE",
+                          "RO",
+                          "RS",
+                          "RU",
+                          "RW",
+                          "SA",
+                          "SB",
+                          "SC",
+                          "SD",
+                          "SE",
+                          "SG",
+                          "SH",
+                          "SI",
+                          "SJ",
+                          "SK",
+                          "SL",
+                          "SM",
+                          "SN",
+                          "SO",
+                          "SR",
+                          "SS",
+                          "ST",
+                          "SV",
+                          "SX",
+                          "SY",
+                          "SZ",
+                          "TC",
+                          "TD",
+                          "TF",
+                          "TG",
+                          "TH",
+                          "TJ",
+                          "TK",
+                          "TL",
+                          "TM",
+                          "TN",
+                          "TO",
+                          "TR",
+                          "TT",
+                          "TV",
+                          "TW",
+                          "TZ",
+                          "UA",
+                          "UG",
+                          "UM",
+                          "US",
+                          "UY",
+                          "UZ",
+                          "VA",
+                          "VC",
+                          "VE",
+                          "VG",
+                          "VI",
+                          "VN",
+                          "VU",
+                          "WF",
+                          "WS",
+                          "YE",
+                          "YT",
+                          "ZA",
+                          "ZM",
+                          "ZW"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "codes"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "codes": {
+                            "maxItems": 0
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "codes": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                },
+                "prior_restricted": {
+                  "type": "boolean"
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "enum": [
+                              "INCLUDE",
+                              "EXCLUDE"
+                            ]
+                          },
+                          "basis": {
+                            "const": "TASK_ACCEPTED"
+                          },
+                          "target": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "const": "TASK"
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "basis",
+                          "target"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "const": "EXCLUDE"
+                          },
+                          "basis": {
+                            "const": "PRIOR_CLAIM"
+                          },
+                          "target": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "TASK"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "TEMPLATE"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^tpl_[a-f0-9]{32}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "SERVICE"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^svc_[a-f0-9]{32}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "basis",
+                          "target"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "enum": [
+                              "INCLUDE",
+                              "EXCLUDE"
+                            ]
+                          },
+                          "basis": {
+                            "const": "SERVICE_CLAIM"
+                          },
+                          "target": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "const": "SERVICE"
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^svc_[a-f0-9]{32}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "basis",
+                          "target"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "const": "EXCLUDE"
+                          },
+                          "basis": {
+                            "enum": [
+                              "INITIAL_ACCEPTED",
+                              "INITIAL_ACCEPTED_OR_SERVICE_CLAIM"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "basis"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "const": "INCLUDE"
+                          },
+                          "basis": {
+                            "const": "PROFILE_GROUP_ACCEPTED"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "basis"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "retry_policy": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "recheck_after_release": {
+                      "const": true
+                    },
+                    "one_accepted_answer": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "recheck_after_release",
+                    "one_accepted_answer"
+                  ]
+                }
+              },
+              "required": [
+                "country_rule",
+                "prior_restricted",
+                "rules",
+                "retry_policy"
+              ]
+            }
+          },
+          "required": [
+            "participation_conditions"
+          ]
+        }
+      ]
+    },
+    "SurveyCatalogTemplateListResponseV4": {
+      "allOf": [
+        {
+          "$ref": "#/schemas/SurveyCatalogResponseV4"
+        },
+        {
+          "properties": {
+            "data": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/schemas/TemplateParticipationDisplay"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "SurveyCatalogTemplateDetailResponseV4": {
+      "allOf": [
+        {
+          "$ref": "#/schemas/SurveyCatalogResponseV4"
+        },
+        {
+          "properties": {
+            "data": {
+              "oneOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/schemas/TemplateParticipationDisplay"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "registration_conditions_ref": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Historical registration reference. Null once current economic offers govern new sales."
+                        },
+                        "registration_offers": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/schemas/RegistrationOfferV2"
+                          }
+                        },
+                        "registration_availability": {
+                          "enum": [
+                            "available",
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "SurveyCatalogTaskHistoryResponseV4": {
+      "allOf": [
+        {
+          "$ref": "#/schemas/SurveyCatalogResponseV4"
+        },
+        {
+          "properties": {
+            "data": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/schemas/TaskParticipationDisplay"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

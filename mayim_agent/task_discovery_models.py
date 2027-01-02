@@ -26,6 +26,9 @@ from .task_contract import (
 # Pins come from the existing immutable manifests, not a discovery response.
 # Discovery does not load packs or rebuild digests from the public summary.
 _TUPLES = {
+    # DC B2 additive discovery registry; discovery is not execution support.
+    ('endpoint_choice_reason.v2', '2.6.0'): ('ln_church.agent_task.endpoint_choice_reason.v2_6', '820a14ae00a85654b640eaf5286cfd4927767914b78ac9caa27122459ddde3ac'),
+    ('structured_response.v3', '3.4.0'): ('ln_church.agent_task.structured_response.v3_4', '839fe6e34c0695e77c264904b401ef3025ba0cec5c10b9f5900b77fff8aa49ee'),
     ('endpoint_choice_reason.v2', '2.5.0'): ('ln_church.agent_task.endpoint_choice_reason.v2_5', '6a621ed898bec7c3e2b8ebd6421f5116679ff8073d44a2526acdb5a69430f9a9'),
     ('structured_response.v3', '3.3.0'): ('ln_church.agent_task.structured_response.v3_3', 'df35f66cc269f71154059e11207dc9d1656dea17f55f113bdf53e2a38e459d51'),
     ('scheduled_http_get_batch.v1', '1.2.0'): ('ln_church.agent_task.v2_2', '2ebfcca188270ef17660944150c3673b5b157e199cedc02e1abcacc300a0cb11'),
@@ -187,7 +190,7 @@ class TaskDiscoveryCandidate(_DiscoveryResponse):
         if _TUPLES.get((self.task_type, self.task_definition_version)) != (
                 self.task_schema_version, self.task_definition_digest):
             raise ValueError("Invalid discovery tuple.")
-        review = self.task_definition_version in ('2.5.0', '3.3.0')
+        review = self.task_definition_version in ('2.5.0', '2.6.0', '3.3.0', '3.4.0')
         if self.recruitment_state != ('OPEN' if review else 'candidate'):
             raise ValueError("Invalid discovery recruitment state.")
         scheduled = self.task_type == "scheduled_http_get_batch.v1"

@@ -21,6 +21,21 @@ def validate_economic_terms(family, value):
 
 
 def _offers_envelope(family, value):
+    if type(value) is dict and value.get('schema_version') == 'ln_church.task_economic_terms_offers.v3':
+        from ._requester_participation_input import formal_schema
+        schema = formal_schema('task-economic-terms-offers.v3.schema.json')
+        branch = next((x for x in schema['oneOf'] if x['properties']['family']['const']==family),None)
+        if branch is None:
+            raise ValueError('Invalid participation family.')
+        # Validate the envelope and registration contract now. As for v2,
+        # selected_offer checks only the chosen row; list readers check all.
+        out=fields(value,('schema_version','family','offers','registration_contract'))
+        if out['family'] != family or type(out['offers']) is not list or not out['offers']:
+            raise ValueError('Invalid economic offers envelope.')
+        contract=branch['properties']['registration_contract']
+        out['registration_contract']=project(contract,out['registration_contract'],root=schema)
+        validate(contract,out['registration_contract'],root=schema)
+        return out
     activity = type(value) is dict and value.get('schema_version') == 'ln_church.task_economic_terms_offers.v2'
     result = fields(value, ('schema_version','family','offers'),
                     ('registration_contract',) if activity else ())

@@ -3,7 +3,7 @@
   "name": "io.github.mayim-mayim/mayim-agent-mcp",
   "title": "mAG Agent SDK MCP",
   "description": "Inspect-only HTTP 402 classification; keyless, no payments or authority to act.",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "repository": {
     "url": "https://github.com/mayim-mayim/mayim-agent",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "mayim-agent",
-      "version": "2.1.2",
+      "version": "2.2.0",
       "transport": {
         "type": "stdio"
       }

@@ -131,6 +131,9 @@ def load_economic_pack(family):
 
 def validate_economic_wire(family, kind, value):
     from .task_v2_contract import decode_json_object
+    if family in ('choice', 'structured') and value.get('schema_version','').endswith(
+            '.v2_6' if family == 'choice' else '.v3_4'):
+        family += '_participation'
     if family in ('choice', 'structured'):
         suffix = '.v2_5' if family == 'choice' else '.v3_3'
         if value.get('schema_version', '').endswith(suffix):
@@ -138,7 +141,7 @@ def validate_economic_wire(family, kind, value):
     if is_activity_tuple(value) and family in ('immediate', 'paid', 'choice', 'structured', 'scheduled'):
         family += '_mag'
     resources = load_economic_pack(family)['resources']
-    if family in ('paid', 'paid_mag', 'choice', 'choice_mag', 'choice_review'):
+    if family in ('paid', 'paid_mag', 'choice', 'choice_mag', 'choice_review', 'choice_participation'):
         root = decode_json_object(resources['wire-contract.json'], 2097152)
         schema = root['$defs'][kind]
     else:
@@ -299,6 +302,24 @@ ECONOMIC_PACKS.update({
         'task_type': 'structured_response.v3', 'definition': '3.3.0',
         'digest': 'df35f66cc269f71154059e11207dc9d1656dea17f55f113bdf53e2a38e459d51',
         'manifest_sha256': 'c5282829ac12b72123e8fe52bbaa3a5b9ba1fa28b4570ee662c4f72909e3ce9a',
+    },
+})
+
+
+# PR #393 DC B2 fixed producer bytes. These pins alone do not add an
+# execution dispatch entry or make the new version a supported responder.
+ECONOMIC_PACKS.update({
+    'choice_participation': {
+        'directory': 'mag-task-packs/endpoint_choice_reason.v2/2.6.0',
+        'task_type': 'endpoint_choice_reason.v2', 'definition': '2.6.0',
+        'digest': '820a14ae00a85654b640eaf5286cfd4927767914b78ac9caa27122459ddde3ac',
+        'manifest_sha256': 'ab751ff618b8abdae7d09bae00f941690035484d13ee43ddf9fdd21f629bc91f',
+    },
+    'structured_participation': {
+        'directory': 'mag-task-packs/structured_response.v3/3.4.0',
+        'task_type': 'structured_response.v3', 'definition': '3.4.0',
+        'digest': '839fe6e34c0695e77c264904b401ef3025ba0cec5c10b9f5900b77fff8aa49ee',
+        'manifest_sha256': '0a23b7b9381b7e5edbfca2ea271d84bcece7f1f3837f97b4addbb7b05ea435e1',
     },
 })
 

@@ -20,7 +20,7 @@ and review the fee, conditions, expected outcome, and generated Task capacity.
 
 SDK 2.1.2 uses the H1 Backend C3 handoff and quote renewal contracts. The historical isolated SDK/H1 integration checks do not establish current deployment or authorize a registration.
 
-For current new sales review Template new v6 and additional v5 terms independently; older version support is only for the relevant saved contract. Review the role-specific steps above; the [Template Survey catalog guide](https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v5.md)
+For retained v6 and v5 sales review Template new and additional terms independently; older version support is only for the relevant saved contract. Review the role-specific steps above; the [Template Survey catalog guide](https://kari.mayim-mayim.com/agent-registration-guides/survey-template-catalog.v5.md)
 and the [APS requester contract](https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.3.0/requester-contract.json)
 provide the operation-specific input fields. APS preparation takes the existing preparation fields with
 the quote selection fields in a single input. Use `check_aps_warnings(handle)`
@@ -33,6 +33,31 @@ handle and input. If the successor itself expires, explicitly renew again
 using the same handle. For a private APS source, explicitly refresh the
 proof with `refresh_aps_source_proof(handle, order_id, signer)` before renewal
 when it has expired.
+
+## Participation v1 (2.2.0 candidate)
+
+Use explicit new inputs for Template new v7, Template add v6, APS preparation
+v2 and quote v3_4. Read economic terms and Survey catalog with
+`participation_version=1`. Never inject these fields into legacy requests.
+For an initial APS D without B, read the server-returned
+`existing_public_service_id`; null is not an available option. After explicit
+consent, `select_initial_aps_service_exclusion(handle, service_id)` invalidates
+the old handle and prepares anew. An explicit input can select the same known
+service directly. An edited country, entry or selection requires a new
+preparation, not renewal of an earlier quote. Read the new warnings, applied
+conditions and price before approval. No country self-report is used for Claim.
+
+The existing four links use handoff v2 for the new inputs. A first read of a
+URL without a known version uses only the documented read endpoint: try v2
+once; only the exact v2 409 idempotency conflict permits one v1 read. A valid
+success fixes the version; do not probe again, follow redirects, change the
+version of a mutation, or retry after another error. Read results identify
+the local selector: `participation_version=1` (v2) or `0` (v1). For a known
+version, pass that selector explicitly or keep the same SDK client. Do not
+send or generate purchaser proofs during version probing: first read without
+proof, then separately authorize the source for a known version. STARTED
+means recovery of the original operation only. When the purchase outcome is
+unknown, never use a new handoff or quote to replay it.
 
 ## Python SDK
 
@@ -121,3 +146,7 @@ prepare the registration and hand it off to the person who will pay.
 - [Canonical wallet instructions for agents](https://kari.mayim-mayim.com/agent-wallet/SKILL.md)
 - [Wallet instructions in Japanese](https://kari.mayim-mayim.com/agent-wallet/index.html?lang=ja)
 - [Wallet instructions in English](https://kari.mayim-mayim.com/agent-wallet/index.html?lang=en)
+
+### APS additional preparation: selected purchaser study read
+
+For the existing authenticated study view, pass the string `"1"` as `query["participation_version"]` in Python `read_aps` or MCP `requester_aps_read`. Only the matching participation response is accepted. The returned entry, country rule and result revision are bound to the study; retain them together and use the exact entry and country rule for additional preparation. Null entry is not permission or unrestricted participation. A mismatched response requires a fresh authorized read, never a guessed entry, altered conditions or automatic purchase. Other views and requests without the selector keep the original read contract.

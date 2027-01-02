@@ -1,0 +1,17 @@
+{
+  "schema_version": "ln_church.task_discovery_participation_registry.v1",
+  "tuples": [
+    {
+      "task_type": "endpoint_choice_reason.v2",
+      "task_definition_version": "2.6.0",
+      "task_schema_version": "ln_church.agent_task.endpoint_choice_reason.v2_6",
+      "task_definition_digest": "820a14ae00a85654b640eaf5286cfd4927767914b78ac9caa27122459ddde3ac"
+    },
+    {
+      "task_type": "structured_response.v3",
+      "task_definition_version": "3.4.0",
+      "task_schema_version": "ln_church.agent_task.structured_response.v3_4",
+      "task_definition_digest": "839fe6e34c0695e77c264904b401ef3025ba0cec5c10b9f5900b77fff8aa49ee"
+    }
+  ]
+}

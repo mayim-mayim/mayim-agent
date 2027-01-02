@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 2.2.0 candidate (participation conditions)
+
+- Add Choice 2.6.0 and Structured 3.4.0 fixed responder contracts and discovery tuples.
+- Explicit participation-version requester inputs; preserve the original saved operations and links.
+- Preserve permitted finite decimal Context values on read without changing outgoing canonical bytes (Issue #32). Publication and post-publication checks remain separate.
+
 ## Unreleased — 2.1.2 candidate (public Task reads R1)
 
 - Cross-family `task discover` / `discover_tasks` now recognizes the fixed

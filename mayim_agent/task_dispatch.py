@@ -7,6 +7,8 @@ from .task_v2_contract import decode_json_object,validate_task_id
 from .immediate_visit_profile import jcs_bytes
 
 RESPONDER_TUPLES = (
+    ('endpoint_choice_reason.v2','2.6.0','ln_church.agent_task.endpoint_choice_reason.v2_6'),
+    ('structured_response.v3','3.4.0','ln_church.agent_task.structured_response.v3_4'),
     ('endpoint_choice_reason.v2','2.5.0','ln_church.agent_task.endpoint_choice_reason.v2_5'),
     ('structured_response.v3','3.3.0','ln_church.agent_task.structured_response.v3_3'),
     ('endpoint_choice_reason.v2','2.4.0','ln_church.agent_task.endpoint_choice_reason.v2_4'),

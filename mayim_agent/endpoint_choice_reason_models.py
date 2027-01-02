@@ -48,7 +48,7 @@ def parse_result_view(model,payload,*,owner=False):
     if not owner:
         version=c.validate_version(payload["schema_version"].rsplit(".",1)[-1])
         model=({"v2_1":_V21_MODELS,"v2_3":_V23_MODELS,
-                "v2_4":_V24_MODELS,"v2_5":_V25_MODELS}.get(version,{})).get(model,model)
+                "v2_4":_V24_MODELS,"v2_5":_V25_MODELS,"v2_6":_V26_MODELS}.get(version,{})).get(model,model)
         value=project(model.model_json_schema(),payload)
     else:
         # The owner envelope has no row version. The documented V25 marker
@@ -102,6 +102,8 @@ class _Frozen(BaseModel):
             value = value.model_dump(mode='python')
         if not isinstance(value, dict):
             raise ValueError('Invalid endpoint choice wire value.')
+        if value.get('schema_version', '').endswith('.v2_6'):
+            cls = _V26_MODELS.get(cls, cls)
         if value.get('schema_version', '').endswith('.v2_5'):
             cls = _V25_MODELS.get(cls, cls)
         if value.get('schema_version', '').endswith('.v2_4'):
@@ -155,7 +157,7 @@ class EndpointChoiceReward(_Frozen):
 class _Snapshot(_Frozen):
     task_id: str
     task_type: Literal['endpoint_choice_reason.v1', 'endpoint_choice_reason.v2']
-    task_definition_version: Literal['1.0.0', '2.0.0', '2.1.0', '2.3.0', '2.4.0', '2.5.0']
+    task_definition_version: Literal['1.0.0', '2.0.0', '2.1.0', '2.3.0', '2.4.0', '2.5.0', '2.6.0']
     task_definition_digest: str
     terms_digest: str
     question: str
@@ -320,10 +322,10 @@ class EndpointChoiceClaimCredential(_Snapshot):
 
 
 class EndpointChoiceCompletionReport(_Frozen):
-    schema_version: Literal['ln_church.task_completion.endpoint_choice_reason.v1', 'ln_church.task_completion.endpoint_choice_reason.v2', 'ln_church.task_completion.endpoint_choice_reason.v2_1', 'ln_church.task_completion.endpoint_choice_reason.v2_3', 'ln_church.task_completion.endpoint_choice_reason.v2_4', 'ln_church.task_completion.endpoint_choice_reason.v2_5']
+    schema_version: Literal['ln_church.task_completion.endpoint_choice_reason.v1', 'ln_church.task_completion.endpoint_choice_reason.v2', 'ln_church.task_completion.endpoint_choice_reason.v2_1', 'ln_church.task_completion.endpoint_choice_reason.v2_3', 'ln_church.task_completion.endpoint_choice_reason.v2_4', 'ln_church.task_completion.endpoint_choice_reason.v2_5', 'ln_church.task_completion.endpoint_choice_reason.v2_6']
     task_id: str
     task_type: Literal['endpoint_choice_reason.v1', 'endpoint_choice_reason.v2']
-    task_definition_version: Literal['1.0.0', '2.0.0', '2.1.0', '2.3.0', '2.4.0', '2.5.0']
+    task_definition_version: Literal['1.0.0', '2.0.0', '2.1.0', '2.3.0', '2.4.0', '2.5.0', '2.6.0']
     task_definition_digest: str
     terms_digest: str
     execution_id: str
@@ -485,7 +487,7 @@ class _ReceiptIdentity(_Frozen):
 
 
 class EndpointChoiceCompletionReceipt(_ReceiptIdentity):
-    schema_version: Literal['ln_church.task_completion_receipt.endpoint_choice_reason.v1', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_1', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_3', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_4', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_5']
+    schema_version: Literal['ln_church.task_completion_receipt.endpoint_choice_reason.v1', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_1', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_3', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_4', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_5', 'ln_church.task_completion_receipt.endpoint_choice_reason.v2_6']
     receipt_state: Literal['accepted']
     status_url: str
 
@@ -589,7 +591,7 @@ class EndpointChoicePublicResults(_Frozen):
 
 
 class EndpointChoiceAbandonment(_Frozen):
-    schema_version: Literal['ln_church.agent_task_abandon_response.endpoint_choice_reason.v1', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_1', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_3', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_4', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_5']
+    schema_version: Literal['ln_church.agent_task_abandon_response.endpoint_choice_reason.v1', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_1', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_3', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_4', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_5', 'ln_church.agent_task_abandon_response.endpoint_choice_reason.v2_6']
     task_id: str
     execution_id: str
     state: Literal['abandoned']
@@ -913,7 +915,12 @@ class EndpointChoiceTaskV24(EndpointChoiceV21Task):
                 raise ValueError('Invalid public Choice identity.')
             return self
         version = c.version_of(self)
-        terms = _choice_activity_terms({k: p[k] for k in c.terms_fields(version)}, version)
+        terms = {k: p[k] for k in c.terms_fields(version)}
+        if version == 'v2_6':
+            conditions = terms['participation_conditions']
+            terms['participation_conditions'] = dict(conditions, rules=[
+                {k:v for k,v in rule.items() if k != 'target'} for rule in conditions['rules']])
+        terms = _choice_activity_terms(terms, version)
         if (c.digest(terms) != self.terms_digest
                 or self.capacity_total != self.capacity_reserved + self.capacity_quality_pending + self.capacity_consumed + self.capacity_available
                 or self.capacity_compensated > self.capacity_consumed
@@ -1097,6 +1104,39 @@ _V25_MODELS = {
     EndpointChoiceClaimCredential: EndpointChoiceClaimV25,
     EndpointChoiceSubmissionStatus: EndpointChoiceStatusV25,
     EndpointChoicePublicResults: EndpointChoiceResultsV25,
+}
+
+
+class EndpointChoiceTaskV26(EndpointChoiceTaskV25):
+    schema_version: Literal['ln_church.agent_task.endpoint_choice_reason.v2_6']
+    task_definition_version: Literal['2.6.0']
+    participation_conditions: dict
+
+
+class EndpointChoiceClaimV26(EndpointChoiceClaimV25):
+    schema_version: Literal['ln_church.agent_task_claim_response.endpoint_choice_reason.v2_6']
+    task_definition_version: Literal['2.6.0']
+
+
+class EndpointChoicePageV26(EndpointChoiceTaskPage):
+    schema_version: Literal['ln_church.agent_task_page.endpoint_choice_reason.v2_6']
+    tasks: Tuple[EndpointChoiceTaskV26, ...]
+
+
+class EndpointChoiceStatusV26(EndpointChoiceStatusV25):
+    schema_version: Literal['ln_church.task_submission_status.endpoint_choice_reason.v2_6']
+
+
+class EndpointChoiceResultsV26(EndpointChoiceResultsV25):
+    schema_version: Literal['ln_church.task_results.endpoint_choice_reason.v2_6']
+
+
+_V26_MODELS = {
+    EndpointChoiceTask: EndpointChoiceTaskV26,
+    EndpointChoiceTaskPage: EndpointChoicePageV26,
+    EndpointChoiceClaimCredential: EndpointChoiceClaimV26,
+    EndpointChoiceSubmissionStatus: EndpointChoiceStatusV26,
+    EndpointChoicePublicResults: EndpointChoiceResultsV26,
 }
 
 

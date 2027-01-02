@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.task_economic_terms_offers.v3"
+        },
+        "family": {
+          "const": "choice"
+        },
+        "registration_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "task_definition_version": {
+              "const": "2.6.0"
+            },
+            "answer_review_policy_id": {
+              "const": "mag.answer-reuse-review.public.v1"
+            },
+            "activity_map_policy_id": {
+              "const": "mag.activity-map.public.v1"
+            },
+            "activity_map_epoch": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+            }
+          },
+          "required": [
+            "task_definition_version",
+            "answer_review_policy_id",
+            "activity_map_policy_id",
+            "activity_map_epoch"
+          ]
+        },
+        "offers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "economic_terms_revision",
+              "plan_id",
+              "registration_amount_atomic",
+              "capacity_total",
+              "reward",
+              "creator_amount_atomic",
+              "economic_terms_digest"
+            ],
+            "properties": {
+              "economic_terms_revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              },
+              "plan_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              },
+              "registration_amount_atomic": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 78,
+                "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+              },
+              "capacity_total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "reward": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "network",
+                  "asset",
+                  "asset_address",
+                  "correct_amount_atomic",
+                  "incorrect_amount_atomic"
+                ],
+                "properties": {
+                  "network": {
+                    "const": "eip155:8453"
+                  },
+                  "asset": {
+                    "const": "USDC"
+                  },
+                  "asset_address": {
+                    "type": "string",
+                    "enum": [
+                      "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                      "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+                    ]
+                  },
+                  "correct_amount_atomic": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "maxLength": 78,
+                    "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+                  },
+                  "incorrect_amount_atomic": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "maxLength": 78,
+                    "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+                  }
+                }
+              },
+              "creator_amount_atomic": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "maxLength": 78,
+                "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+              },
+              "economic_terms_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "family",
+        "registration_contract",
+        "offers"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.task_economic_terms_offers.v3"
+        },
+        "family": {
+          "const": "structured"
+        },
+        "registration_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "task_definition_version": {
+              "const": "3.4.0"
+            },
+            "answer_review_policy_id": {
+              "const": "mag.answer-reuse-review.public.v1"
+            },
+            "activity_map_policy_id": {
+              "const": "mag.activity-map.public.v1"
+            },
+            "activity_map_epoch": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+            }
+          },
+          "required": [
+            "task_definition_version",
+            "answer_review_policy_id",
+            "activity_map_policy_id",
+            "activity_map_epoch"
+          ]
+        },
+        "offers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "economic_terms_revision",
+              "plan_id",
+              "registration_amount_atomic",
+              "capacity_total",
+              "reward",
+              "base_fee_atomic",
+              "unfilled_refund_each_atomic",
+              "economic_terms_digest"
+            ],
+            "properties": {
+              "economic_terms_revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              },
+              "plan_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              },
+              "registration_amount_atomic": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 78,
+                "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+              },
+              "capacity_total": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "reward": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "normal_amount_atomic",
+                  "compensation_amount_atomic"
+                ],
+                "properties": {
+                  "normal_amount_atomic": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "maxLength": 78,
+                    "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+                  },
+                  "compensation_amount_atomic": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "maxLength": 78,
+                    "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+                  }
+                }
+              },
+              "base_fee_atomic": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "maxLength": 78,
+                "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+              },
+              "unfilled_refund_each_atomic": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$",
+                "maxLength": 78,
+                "description": "Canonical uint256 decimal atomic units; validate <= 2^256-1 with integer arithmetic."
+              },
+              "economic_terms_digest": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "family",
+        "registration_contract",
+        "offers"
+      ]
+    }
+  ]
+}

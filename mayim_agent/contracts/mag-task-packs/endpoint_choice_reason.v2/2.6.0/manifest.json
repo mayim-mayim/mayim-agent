@@ -1,0 +1,73 @@
+{
+  "schema_version": "ln_church.agent_task_source_bundle_manifest.v1",
+  "task_type": "endpoint_choice_reason.v2",
+  "task_definition_version": "2.6.0",
+  "task_definition_digest": "820a14ae00a85654b640eaf5286cfd4927767914b78ac9caa27122459ddde3ac",
+  "descriptor": {
+    "schema_version": "ln_church.task_definition_source_bundle.v1",
+    "source_repository": "mayim-mayim/mayim-AgentGigs",
+    "specification_repository": "mayim-mayim/mayim-development-charter",
+    "specification_commit": "ef3a1f1eed56e5d610632b2f70fc58785261bf8d",
+    "architecture_commit": "f3377697753564afbace0300a9fdbded06033889",
+    "task_type": "endpoint_choice_reason.v2",
+    "task_definition_version": "2.6.0",
+    "source_bundle_entries": [
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/SKILL.md",
+        "mode": "100644",
+        "blob": "010080f4d6e87576b0c7a5bb33449e8c2cc02689",
+        "sha256": "9fa8f72945d3c2e4d85042e6e0d98ada81a4417b9f6fa3cede5184780f6129ff"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/answer-review-policy.json",
+        "mode": "100644",
+        "blob": "f646016d7d9e01d0375eb170e5d729a1d1d107b2",
+        "sha256": "2fa8142af5abf13caa95a8657d8cc38eb95c880043f0e06b899dbd92f6564b13"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json",
+        "mode": "100644",
+        "blob": "8c526bfd242e570e1b2cdf7996044e414113261e",
+        "sha256": "6763013b7fb33467b55e0d2dcfd4828203391ddb02736554c5528c627521f1cd"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/definition.json",
+        "mode": "100644",
+        "blob": "9e11082068479bce2fe7502598058845bc6335bb",
+        "sha256": "aeb8dc5dc3664c3c54aacf4946b19f6297facea8a6f8a0ca8b7eefe43322362c"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/economic-terms.schema.json",
+        "mode": "100644",
+        "blob": "9c63823a33f60c458f26ed90acf326ad73f2c568",
+        "sha256": "7c0dea9b16a082101517edff85f971c04c520fed38e8da31afbfe9aa81462247"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/evaluation-profile.json",
+        "mode": "100644",
+        "blob": "958041b11c95180f470b4d002b4ce448bd46b557",
+        "sha256": "51576d617be36f50ff2d071dea113b198a8255470c31c9f9d7c88e19017eaf07"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/requester-guide.md",
+        "mode": "100644",
+        "blob": "9edf0774f9eca40821f0d9112b7c742ab71ff6c4",
+        "sha256": "823f217544a7ce74e280104673d0d42e0d784fa6eccd6d24a5ec24f9d527dbaf"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/semantic-fixtures.json",
+        "mode": "100644",
+        "blob": "495cae2c510cff8a56bbde6b19f7c8d8858c5b0d",
+        "sha256": "402b0d7d3053420b5c6111559ca6280985f24d540ced6eb03878b92d12fb526c"
+      },
+      {
+        "path": "frontend/agent-task-specs/endpoint_choice_reason.v2/2.6.0/wire-contract.json",
+        "mode": "100644",
+        "blob": "e9abfa19529a41f5e0b942cb044db2c21d120f73",
+        "sha256": "667818933dd23a5a576d5b42bdcf6015e57c86565cd32c3e5341a5d38dc145c1"
+      }
+    ],
+    "activity_map_policy_id": "mag.activity-map.public.v1",
+    "answer_review_policy_id": "mag.answer-reuse-review.public.v1"
+  }
+}

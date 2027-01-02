@@ -105,11 +105,11 @@ class StructuredResponseClient:
             })
             reward['required']=list(reward['properties'])
         kind=payload.get('aps_kind')
-        if version=='3.3.0' and kind=='PROFILE':
+        if version in ('3.3.0', '3.4.0') and kind=='PROFILE':
             # These fields belong to a different public variant.
             schema['properties'].pop('activity_map_policy_id')
             schema['properties'].pop('activity_map_epoch')
-        if kind=='BLIND':
+        if kind=='BLIND' and version != '3.4.0':
             # Select only the public mode/visibility. The disclosed source
             # identifier is not part of this variant of the public view.
             participation=schema['properties']['participation']
@@ -134,8 +134,18 @@ class StructuredResponseClient:
                 props['target']={**target,'required':['name']}
                 props['comparison_candidates']={'type':'array','items':target}
             schema['properties']['public_context']=context_schema
-        data=pr.project(schema,payload,root=root)
-        if kind=='BLIND' and data['participation'].get('source_visibility')=='withheld_for_blind':
+        if version == '3.4.0':
+            from ._participation_public_read import project_public_conditions
+            conditions = project_public_conditions(payload, schema, root=root)
+            # Project the rest with the established read-only rules; the
+            # explicit visibility branch above handles the ambiguous union.
+            del schema['properties']['participation_conditions']
+            schema['required'].remove('participation_conditions')
+            data = pr.project(schema, payload, root=root)
+            data['participation_conditions'] = conditions
+        else:
+            data = pr.project(schema, payload, root=root)
+        if version != '3.4.0' and kind=='BLIND' and data['participation'].get('source_visibility')=='withheld_for_blind':
             # The existing public representation of a withheld source is null.
             data['participation']['source_task_id']=None
         return data
@@ -183,8 +193,11 @@ class StructuredResponseClient:
             if not started and task is None:
                 conditions=self._get_public_conditions(task_id,timeout_seconds=timeout_seconds)
                 journal.save_conditions(conditions)
-            elif isinstance(task,StructuredResponseTask):
-                c.require_tuple(task.model_dump())
+            elif task is not None:
+                if task.task_definition_version != self._transport.definition_version:
+                    raise StructuredResponseError('RESPONSE_BINDING_INVALID', request_bytes_sent=False)
+                if isinstance(task, StructuredResponseTask):
+                    c.require_tuple(task.model_dump())
             journal.begin_claim()
             live_access=self._transport.access_quota.has_operation('POST',c.PUBLIC_API_ORIGIN+c.task_claim_path(task_id),
                 {'Content-Type':'application/json','Idempotency-Key':key},body)

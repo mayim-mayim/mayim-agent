@@ -22,6 +22,7 @@ def product_page(kind):
 
 
 def parse_url(url):
+    c.require(type(url) is str and not any(ord(ch) <= 32 or ord(ch) == 127 for ch in url), "REQUEST_INVALID")
     parts = urlsplit(url)
     c.require(parts.scheme == "https" and parts.netloc == urlsplit(c.ORIGIN).netloc
               and parts.path in ("/aps.html", "/for-agents.html")
@@ -38,10 +39,11 @@ class Handoff:
     __slots__ = ("id", "token", "snapshot", "expires_at", "kind", "source_proof", "confirmation",
                  "confirm_request", "begin_request", "binding", "operation_ref", "payer", "profile",
                  "input", "state", "url", "purchase_request", "authorization_nonce",
-                 "closed_generation", "previous_review")
+                 "closed_generation", "previous_review", "wire_version")
 
-    def __init__(self, handoff_id, token, kind=None, source_proof=None):
+    def __init__(self, handoff_id, token, kind=None, source_proof=None, wire_version=1):
         self.id, self.token, self.kind, self.source_proof = handoff_id, token, kind, source_proof
+        self.wire_version=wire_version
         self.snapshot = self.expires_at = self.input = self.state = self.url = None
         self.confirmation = self.confirm_request = self.begin_request = self.binding = None
         self.operation_ref = self.payer = self.profile = None
@@ -55,7 +57,7 @@ class Handoff:
         raise TypeError("Handoff capabilities stay in memory.")
 
     def body(self, action, **fields):
-        return dict(schema_version=SCHEMA + action + "_request.v1", handoff_id=self.id,
+        return dict(schema_version=SCHEMA + action + "_request.v" + str(self.wire_version), handoff_id=self.id,
                     handoff_token=self.token, **fields)
 
     def proof_fields(self, now):
@@ -64,13 +66,14 @@ class Handoff:
 
 
 def call(client, suffix, body, timeout, *, statuses=(200,), expected_profile=None):
+    version=body["schema_version"].rsplit(".",1)[-1]
     status, _, value = client._send(PATH + ("/" + suffix if suffix else ""),
                                    c.wire.canonical_bytes(body, c.MAX_BODY), timeout,
                                    response_limit=c.MAX_BODY)
     if status not in statuses:
-        c.require(value.get("schema_version") == SCHEMA + "error.v1")
+        c.require(value.get("schema_version") == SCHEMA + "error." + version)
         code = value.get("error_code")
-        if status == 409 and code == "original_registration_required" and "operation_ref" in value:
+        if suffix != "read" and status == 409 and code == "original_registration_required" and "operation_ref" in value:
             c.exact(value, ("schema_version", "error_code", "profile", "operation_ref", "payer", "chain_id"))
             return_status = original_reference(value)
             c.require(expected_profile is None or return_status["profile"] == expected_profile)
@@ -78,7 +81,7 @@ def call(client, suffix, body, timeout, *, statuses=(200,), expected_profile=Non
             raise c.RequesterRegistrationError(code, status, return_status["operation_ref"])
         c.exact(value, ("schema_version", "error_code"))
         raise c.RequesterRegistrationError(code, status)
-    c.require(value.get("schema_version") == SCHEMA + (suffix or "create") + "_response.v1")
+    c.require(value.get("schema_version") == SCHEMA + (suffix or "create") + "_response." + version)
     return value
 
 
@@ -104,7 +107,8 @@ def common(handoff, value, client):
 def create(client, draft, timeout):
     handoff = draft.handoff
     if handoff is None:
-        handoff = Handoff("hnd_" + secrets.token_hex(16), secrets.token_urlsafe(32), draft.kind, draft.source_proof)
+        handoff = Handoff("hnd_" + secrets.token_hex(16), secrets.token_urlsafe(32), draft.kind, draft.source_proof,
+                          wire_version=2 if "country_rule" in draft.input else 1)
         handoff.input = draft.input
         draft.handoff = handoff
     if handoff.url is None:
@@ -125,24 +129,27 @@ def create(client, draft, timeout):
         handoff.url = value["handoff_url"]
     c.require(client._clock() < c.timestamp(handoff.expires_at), "handoff_expired")
     return {"handoff_url": handoff.url, "expires_at": handoff.expires_at,
-            "operation_kind": draft.kind, "link_shares_input": True}
+            "operation_kind": draft.kind, "link_shares_input": True,
+            **({"participation_version":1} if handoff.wire_version==2 else {})}
 
 
-def _display_input(kind, value):
+def _display_input(kind, value, *, participation=False):
     if value is None:
         return None
     if kind.startswith("aps_"):
-        root = c._aps_contract()
+        root = c._aps_contract(participation)
         prepare = root["$defs"]["prepare_request"]["properties"]
         quote = root["$defs"]["quote_request"]["properties"]
         keys = (*aps.PREPARE_FIELDS, *aps.QUOTE_FIELDS, *(("source_study_id",) if kind == "aps_add" else ()))
+        if participation:
+            keys += aps.PARTICIPATION_FIELDS
         return aps.draft_input(kind, {key: project((prepare if key in prepare else quote)[key], item, root=root)
                                      for key, item in response_fields(value, keys).items()})
-    schema = c.schema_pack("choice_review", "catalog-registration.schema.json")["template" if kind == "template_new" else "task"]
+    schema = c.schema_pack("choice_participation" if participation else "choice_review", "catalog-registration.schema.json")["template" if kind == "template_new" else "task"]
     return c.template_body(kind, project(schema, value))
 
 
-def _display_preview(kind, value):
+def _display_preview(kind, value, *, participation=False):
     if value is None:
         return None
     from ._aps_product_response import TEXT, ID, AMOUNT, obj, array, nullable
@@ -154,7 +161,7 @@ def _display_preview(kind, value):
                       "creator_wallet": TEXT, "supplement": TEXT, "conditions_ref": TEXT}, ())
         # Legacy previews can be abbreviated; all supplied display fields are projected.
         return project(schema, value)
-    root = c._aps_contract()
+    root = c._aps_contract(participation)
     pp = root["$defs"]["prepare_request"]["properties"]
     from ._aps_product_response import _root
     cp = _root()["$defs"]["context"]["properties"]
@@ -168,35 +175,76 @@ def _display_preview(kind, value):
                   "question_bank_version": TEXT, "questions": array(question),
                   "context": obj(cp, ("purpose",)), "pricing": price},
                  ("preview_revision", "target", "selections"))
+    if participation:
+        from ._requester_participation_input import formal_schema
+        props=formal_schema("preparation.schema.json")["properties"]["preview"]["properties"]
+        for key in ("applied_conditions","existing_public_service_id"):
+            schema["properties"][key]=props[key]
     return project(schema, value, root=root)
 
 
-def read(client, url, source_proof, timeout):
+def read(client, url, source_proof, timeout, *, participation_version=None):
     hid, token, page = parse_url(url)
-    handoff = Handoff(hid, token, source_proof=source_proof)
+    c.require(participation_version is None or type(participation_version) is int and participation_version in (0, 1),
+              "REQUEST_INVALID")
+    # DC16: only a previously unknown capability may use the finite, read-only
+    # version probe. No purchaser proof or authorization can accompany it.
+    unknown = participation_version is None
+    c.require(not unknown or source_proof is None, "READ_PROOF_INVALID")
+    handoff = Handoff(hid, token, source_proof=source_proof,
+                      wire_version=2 if unknown else participation_version + 1)
     fields = {}
     if source_proof is not None:
         c.require(isinstance(source_proof, aps.APSSourceProof), "READ_PROOF_INVALID")
         fields = aps.source_fields(source_proof, source_proof._study, client._clock())
-    value = call(client, "read", handoff.body("read", **fields), timeout)
+    try:
+        value = call(client, "read", handoff.body("read", **fields), timeout)
+    except c.RequesterRegistrationError as error:
+        # call() accepts this error only when status, exact two fields and
+        # the attempted v2 error schema have all matched. Never interpret a
+        # generic 409 or follow a redirect, nor retry any other action.
+        if not unknown or error.status_code != 409 or error.code != "idempotency_conflict":
+            raise
+        handoff = Handoff(hid, token, wire_version=1)
+        value = call(client, "read", handoff.body("read"), timeout)
     base = ("schema_version", "handoff_id", "operation_kind", "created_at", "expires_at", "snapshot_digest", "state")
     state = value["state"]
     common(handoff, value, client)
     c.require(page == product_page(handoff.kind))
     if state == "READY":
+        c.exact(value, (*base, "input", "preview", "source_access"))
         value = response_fields(value, (*base, "input", "preview", "source_access"))
         c.require(value["source_access"] in ("PUBLIC", "AUTHENTICATION_REQUIRED", "AUTHORIZED"))
+        c.require(handoff.kind == "aps_add" or value["source_access"] == "PUBLIC")
+        c.require(value["source_access"] != "AUTHENTICATION_REQUIRED" or value["preview"] is None)
         if value["source_access"] == "AUTHORIZED":
             c.require(source_proof is not None)
-        if value["input"] is not None:
-            handoff.input = _display_input(handoff.kind, value["input"])
+        c.require(type(value["input"]) is dict)
+        handoff.input = _display_input(handoff.kind, value["input"],participation=handoff.wire_version==2)
+        c.require(("country_rule" in handoff.input)==(handoff.wire_version==2))
+        c.require(c.wire.digest([handoff.kind, handoff.input]) == handoff.snapshot)
         value["input"] = handoff.input
         value["preview"] = (None if value["source_access"] == "AUTHENTICATION_REQUIRED" else
-                            _display_preview(handoff.kind, value["preview"]))
-        if source_proof is not None and handoff.input is not None:
+                            _display_preview(handoff.kind, value["preview"],participation=handoff.wire_version==2))
+        preview = value["preview"]
+        if value["source_access"] != "AUTHENTICATION_REQUIRED":
+            c.require(type(preview) is dict)
+            if handoff.kind.startswith("aps_"):
+                c.require(all(preview[key] == handoff.input[key] for key in ("target", "selections")))
+                if handoff.wire_version == 2 and "applied_conditions" in preview:
+                    from ._requester_participation_input import normalized_conditions
+                    c.require(preview["applied_conditions"] == normalized_conditions(handoff.kind, handoff.input))
+            else:
+                # Legacy display previews may omit fields; never accept an
+                # echoed field inconsistent with the immutable link input.
+                keys = (("title", "question", "options", "question_subject") if handoff.kind == "template_new"
+                        else ("template_id", "revision", "content_digest", "supplement", "conditions_ref"))
+                c.require(all(preview[key] == handoff.input[key] for key in keys if key in preview))
+        if source_proof is not None:
             c.require(handoff.input.get("source_study_id") == source_proof._study)
     else:
         c.require(state == "REGISTRATION_STARTED")
+        c.exact(value, (*base, "profile", "operation_ref", "payer", "chain_id"))
         value = response_fields(value, (*base, "profile", "operation_ref", "payer", "chain_id"))
     handoff.state = state
     if state == "REGISTRATION_STARTED":
@@ -206,9 +254,9 @@ def read(client, url, source_proof, timeout):
             projected["operation_ref"], projected["profile"], projected["payer"])
         client._remember(projected)
     proof_values = (source_proof._value["challenge_token"], source_proof._value["signature"]) if source_proof else ()
-    return handoff, c.public_value(response_fields(value, ("operation_kind", "created_at", "expires_at", "snapshot_digest", "state"),
+    return handoff, dict(c.public_value(response_fields(value, ("operation_kind", "created_at", "expires_at", "snapshot_digest", "state"),
                                                           ("input", "preview", "source_access", "profile", "operation_ref", "payer", "chain_id")),
-                                   (handoff.token, *proof_values))
+                                   (handoff.token, *proof_values)), participation_version=handoff.wire_version-1)
 
 
 def confirm(client, handoff, input, timeout):
@@ -217,6 +265,7 @@ def confirm(client, handoff, input, timeout):
     c.require(input is not None, "REQUEST_INVALID")
     kind = handoff.kind
     value = aps.draft_input(kind, input) if kind.startswith("aps_") else c.template_body(kind, input)
+    c.require(("country_rule" in value)==(handoff.wire_version==2),"REQUEST_INVALID")
     if handoff.source_proof is not None:
         c.require(value.get("source_study_id") == handoff.source_proof._study, "READ_PROOF_INVALID")
     if handoff.confirm_request is None or handoff.confirm_request["input"] != value:
@@ -226,7 +275,17 @@ def confirm(client, handoff, input, timeout):
     fields = aps.source_fields(handoff.source_proof, value.get("source_study_id"), client._clock())
     response = call(client, "confirm", dict(handoff.confirm_request, **fields), timeout)
     response = response_fields(response, ("schema_version", "confirmation_ref", "confirmation_digest", "operation_kind",
-                       "preview", "payment_required", "economic_terms", "expires_at"))
+                       "preview", "payment_required", "economic_terms", "expires_at",
+                       *(("applied_conditions",) if handoff.wire_version==2 else ())))
+    if handoff.wire_version==2:
+        from ._requester_participation_input import formal_schema,normalized_conditions
+        from ._contract_schema import validate
+        root=formal_schema("requester-handoff.v2.schema.json")
+        props=root["$defs"]["confirm_response"]["properties"]["applied_conditions"]
+        applied=project(props,response["applied_conditions"],root=root)
+        validate(props,applied,root=root)
+        c.require(applied==normalized_conditions(kind,value),"terms_confirmation_required")
+        response["applied_conditions"]=applied
     c.require(response["operation_kind"] == kind and
               client._clock() < c.timestamp(response["expires_at"]) <= c.timestamp(handoff.expires_at))
     c.match(response["confirmation_ref"], r"cnf_[a-f0-9]{32}")
@@ -238,7 +297,7 @@ def confirm(client, handoff, input, timeout):
     schema = c.schema_pack(family, "economic-terms.schema.json")
     terms = project(schema, response["economic_terms"])
     response["economic_terms"] = validate_economic_terms(family, terms)
-    response["preview"] = _display_preview(kind, response["preview"])
+    response["preview"] = _display_preview(kind, response["preview"],participation=handoff.wire_version==2)
     price = None if aps_kind else terms["registration_amount_atomic"]
     envelope = c.challenge(response["payment_required"], c.PRODUCTS[kind][1], price)
     handoff.input = value
@@ -279,6 +338,7 @@ def begin(client, handoff, payer, timeout):
     confirmed = handoff.input
     c.require(terms == confirmed["economic_terms"], "terms_confirmation_required")
     if profile == c.APS:
+        c.require(body["schema_version"].endswith(".v3_4" if handoff.wire_version==2 else ".v3_3"))
         c.aps_schema("purchase_request", body)
         if previous is not None and previous["quote_id"] is not None:
             c.require(body["quote_id"] != previous["quote_id"] and body["quote_token"] != previous["quote_token"])

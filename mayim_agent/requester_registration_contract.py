@@ -35,8 +35,8 @@ PRODUCTS = {
 }
 POLICY_FIELDS = ("activity_map_policy_id", "activity_map_epoch", "answer_review_policy_id")
 LEGACY_SURVEY = {
-    TEMPLATE_NEW: (True, (4, 5, 6)),
-    TEMPLATE_ADD: (False, (3, 4, 5)),
+    TEMPLATE_NEW: (True, (4, 5, 6, 7)),
+    TEMPLATE_ADD: (False, (3, 4, 5, 6)),
     "SURVEY_TEMPLATE_BUNDLE_V1": (True, (3,)),
     "SURVEY_TEMPLATE_TASK_V2_2": (False, (2,)),
     "SURVEY_TEMPLATE_V1": (True, (1, 2)),
@@ -111,13 +111,18 @@ def schema_pack(family, filename):
     return json.loads(load_economic_pack(family)["resources"][filename])
 
 
-@lru_cache(maxsize=1)
-def _aps_contract():
-    root = copy.deepcopy(schema_pack("structured_review", "requester-contract.json"))
+@lru_cache(maxsize=2)
+def _aps_contract(participation=False):
+    root = copy.deepcopy(schema_pack("structured_participation" if participation else "structured_review", "requester-contract.json"))
     # Resolve the sole external reference on the quote preview from the fixed
     # APS Preparation 2.0.0 purpose schema (blob 3c3d8073). No network resolver.
     preview = root["$defs"]["quote_response"]["properties"]["preview"]["oneOf"][0]
     purpose = preview["properties"]["context"]["properties"]
+    if participation:
+        from ._requester_participation_input import formal_schema
+        require(purpose["purpose"] == {"$ref":"../../../aps-api-specs/preparation/3.0.0/purpose.schema.json"})
+        purpose["purpose"]=formal_schema("purpose.schema.json")
+        return root
     require(purpose["purpose"] == {"$ref": "purpose.schema.json"})
     text = {"type": "string"}
     purpose["purpose"] = {"oneOf": [text, {"type": "object", "properties": {"en": text, "ja": text},
@@ -125,14 +130,18 @@ def _aps_contract():
     return root
 
 
-def aps_schema(name, value):
-    root = _aps_contract()
+def aps_schema(name, value, *, participation=None):
+    if participation is None:
+        participation=value.get("schema_version","").endswith((".v3_4",)) or value.get("schema_version")=="ln_church.aps_prepare_request.v2"
+    root = _aps_contract(participation)
     validate(root["$defs"][name], value, root=root)
 
 
 def template_body(kind, value):
     key = "template" if kind == "template_new" else "task"
-    schema = schema_pack("choice_review", "catalog-registration.schema.json")[key]
+    from ._requester_participation_input import participation_input
+    explicit,_ = participation_input(kind,value)
+    schema = schema_pack("choice_participation" if explicit else "choice_review", "catalog-registration.schema.json")[key]
     validate(schema, value, root=schema)
     terms = value["economic_terms"]
     if kind == "template_new":
@@ -251,9 +260,9 @@ def read_path(profile):
     return SURVEY_READ if profile in LEGACY_SURVEY else READ_PATH
 
 
-def request_json(client, path, value, timeout, *, method="POST", statuses=(200,), error_validator=None):
+def request_json(client, path, value, timeout, *, method="POST", statuses=(200,), error_validator=None, query=None):
     status, _, body = client._send(path, wire.canonical_bytes(value, MAX_BODY) if value is not None else b"",
-                                   timeout, method=method, response_limit=4 * 1024 * 1024)
+                                   timeout, method=method, response_limit=4 * 1024 * 1024, query=query)
     if status not in statuses:
         if error_validator is not None:
             try:
@@ -287,6 +296,10 @@ def result(profile, ref, payer, value, *, attempt=None, recovered=False):
             require(data["plan_amount_atomic"] == terms["registration_amount_atomic"]
                     and data["capacity_total"] == terms["capacity_total"]
                     and data["economic_terms_revision"] == terms["economic_terms_revision"])
+            if "country_rule" in attempt.body:
+                from ._requester_participation_input import normalized_conditions
+                kind="template_new" if profile==TEMPLATE_NEW else "template_add"
+                require(data["applied_conditions"]==normalized_conditions(kind,attempt.body))
             if profile == TEMPLATE_NEW:
                 require(data["content_digest"] == template_content_digest(attempt.body))
                 if "title" in data:
@@ -299,6 +312,8 @@ def result(profile, ref, payer, value, *, attempt=None, recovered=False):
         else:
             require(data["registration_amount_atomic"] == attempt.envelope["accepted"]["amount"]
                     and data["economic_terms_revision"] == terms["economic_terms_revision"])
+            if attempt.expected_result.endswith(".v3_4"):
+                require(attempt.applied_conditions is not None and data["applied_conditions"] == attempt.applied_conditions)
     return data
 
 
@@ -310,7 +325,22 @@ def _survey_result(profile, payer, value, recovered):
     version = int(schema[-1])
     common = ("schema_version", "registration_ref", "template_id", "revision", "content_digest", "published_at")
     terms = ("economic_terms_revision", "terms_digest") if profile in (TEMPLATE_NEW, TEMPLATE_ADD) else ()
-    review = ("answer_review_policy_id",) if schema in (prefix + "6" if is_bundle else prefix + "5",) else ()
+    participation = version == (7 if is_bundle else 6)
+    review = ("answer_review_policy_id",) if version in ((6,7) if is_bundle else (5,6)) else ()
+    if participation:
+        from ._requester_participation_input import formal_schema
+        cat = formal_schema('survey-template-catalog.v6.json')
+        spec=cat['schemas']['TemplateRegistrationResultV7' if is_bundle else 'TaskRegistrationResultV6']
+        condition_schema = spec['properties']['applied_conditions']
+        # The formal country rule has conditional ANY/non-ANY branches.
+        # Pass the pinned root, and validate the exact applied condition
+        # object before projection; it is an order binding, not display data.
+        validate(condition_schema, value['applied_conditions'], root=spec)
+        conditions=project(condition_schema, value['applied_conditions'], root=spec)
+        if 'template_id' in conditions:
+            require(conditions['template_id'] == value['template_id'])
+        review += ('applied_conditions',)
+        value=dict(value,applied_conditions=conditions)
     if review:
         require(value.get("answer_review_policy_id") == ANSWER_REVIEW_POLICY_ID)
     if terms:
@@ -359,9 +389,11 @@ def _aps_result(profile, value, recovered):
     schema = value["schema_version"]
     stem = "ln_church.task_offer_registration_response."
     current = stem + "structured_response.v3_3"
-    if schema == current:
-        root = _aps_contract()
+    if schema in (current,stem+"structured_response.v3_4"):
+        root = _aps_contract(schema.endswith(".v3_4"))
         value = project(root["$defs"]["purchase_result"], value, root=root)
+        if schema.endswith(".v3_4"):
+            validate(root["$defs"]["purchase_result"]["properties"]["applied_conditions"],value["applied_conditions"],root=root)
     else:
         require(recovered and schema in {stem + "v1814", stem + "structured_response.v3_1",
                                          stem + "structured_response.v3_2"})

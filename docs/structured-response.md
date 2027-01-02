@@ -169,7 +169,7 @@ and does not silently enable paid access-quota purchases.
 | `recover_completion` | `structured_response_recover_completion` | Status first, then bounded same-operation retry |
 | `abandon` | `structured_response_abandon` | Explicit unaccepted Claim release |
 
-Responder tuples: `structured_response.v3` definitions `3.0.0`, `3.1.0`, `3.2.0`, `3.3.0` with schema `ln_church.agent_task.structured_response.v3`, `v3_1`, `v3_2`, `v3_3` respectively (full common prefix retained), each bound to its
+Responder tuples: `structured_response.v3` definitions `3.0.0`, `3.1.0`, `3.2.0`, `3.3.0`, `3.4.0` with schema `ln_church.agent_task.structured_response.v3`, `v3_1`, `v3_2`, `v3_3` respectively (full common prefix retained), each bound to its
 public definition digest and saved Task terms digest. Choice 2.1.0 keeps type `endpoint_choice_reason.v2`
 and uses namespace `endpoint_choice_reason.v2_1`. Its original 1.0.0/2.0.0 packs
 remain separate. Unknown tuples require an SDK update and cannot execute as an
@@ -197,7 +197,7 @@ one-time rights, refusal codes and state-specific recovery, including a known
 successful Claim. Read SDK `public_error_code` or MCP `code` with that guidance;
 these interfaces do not expose or automatically execute the new recovery actions.
 
-For a first Claim on 3.0.0 through 3.3.0, the SDK reads the selected Task's
+For a first Claim on 3.0.0 through 3.4.0, the SDK reads the selected Task's
 public conditions and saves them to the private journal before sending the
 Claim. A failed conditions read or journal write prevents dispatch. This path
 works independently of the display counters and the display detail's freshness.

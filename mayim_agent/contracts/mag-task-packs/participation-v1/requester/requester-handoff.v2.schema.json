@@ -1,0 +1,4606 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kari.mayim-mayim.com/agent-registration-guides/requester-handoff.v1.schema.json",
+  "$defs": {
+    "handoff_id": {
+      "type": "string",
+      "pattern": "^hnd_[a-f0-9]{32}$"
+    },
+    "handoff_token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "binding_id": {
+      "type": "string",
+      "pattern": "^bnd_[a-f0-9]{32}$"
+    },
+    "confirmation_ref": {
+      "type": "string",
+      "pattern": "^cnf_[a-f0-9]{32}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "payer": {
+      "type": "string",
+      "pattern": "^0x(?!0{40}$)[a-f0-9]{40}$"
+    },
+    "operation_ref": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "kind": {
+      "enum": [
+        "template_new",
+        "template_add",
+        "aps_new",
+        "aps_add"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "SURVEY_TEMPLATE_BUNDLE_TERMS_V1",
+        "SURVEY_TEMPLATE_TASK_TERMS_V1",
+        "APS_ORDER_V1"
+      ]
+    },
+    "template_new_input": {
+      "$ref": "../agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json#/template"
+    },
+    "template_add_input": {
+      "$ref": "../agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json#/task"
+    },
+    "aps_new_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "usage_input",
+        "private_reference_items",
+        "selections",
+        "plan_id",
+        "profile_selected",
+        "economic_terms",
+        "activity_map_policy_id",
+        "activity_map_epoch",
+        "answer_review_policy_id",
+        "country_rule",
+        "entry"
+      ],
+      "properties": {
+        "target": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/target"
+        },
+        "usage_input": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/usage_input"
+        },
+        "private_reference_items": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/private_reference_items"
+        },
+        "selections": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/selections"
+        },
+        "plan_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/plan_id"
+        },
+        "profile_selected": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/profile_selected"
+        },
+        "economic_terms": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/economic_terms"
+        },
+        "activity_map_policy_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/activity_map_policy_id"
+        },
+        "activity_map_epoch": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/activity_map_epoch"
+        },
+        "answer_review_policy_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/answer_review_policy_id"
+        },
+        "country_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "ANY",
+                "ALLOW",
+                "DENY"
+              ]
+            },
+            "codes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "AD",
+                  "AE",
+                  "AF",
+                  "AG",
+                  "AI",
+                  "AL",
+                  "AM",
+                  "AO",
+                  "AQ",
+                  "AR",
+                  "AS",
+                  "AT",
+                  "AU",
+                  "AW",
+                  "AX",
+                  "AZ",
+                  "BA",
+                  "BB",
+                  "BD",
+                  "BE",
+                  "BF",
+                  "BG",
+                  "BH",
+                  "BI",
+                  "BJ",
+                  "BL",
+                  "BM",
+                  "BN",
+                  "BO",
+                  "BQ",
+                  "BR",
+                  "BS",
+                  "BT",
+                  "BV",
+                  "BW",
+                  "BY",
+                  "BZ",
+                  "CA",
+                  "CC",
+                  "CD",
+                  "CF",
+                  "CG",
+                  "CH",
+                  "CI",
+                  "CK",
+                  "CL",
+                  "CM",
+                  "CN",
+                  "CO",
+                  "CR",
+                  "CU",
+                  "CV",
+                  "CW",
+                  "CX",
+                  "CY",
+                  "CZ",
+                  "DE",
+                  "DJ",
+                  "DK",
+                  "DM",
+                  "DO",
+                  "DZ",
+                  "EC",
+                  "EE",
+                  "EG",
+                  "EH",
+                  "ER",
+                  "ES",
+                  "ET",
+                  "FI",
+                  "FJ",
+                  "FK",
+                  "FM",
+                  "FO",
+                  "FR",
+                  "GA",
+                  "GB",
+                  "GD",
+                  "GE",
+                  "GF",
+                  "GG",
+                  "GH",
+                  "GI",
+                  "GL",
+                  "GM",
+                  "GN",
+                  "GP",
+                  "GQ",
+                  "GR",
+                  "GS",
+                  "GT",
+                  "GU",
+                  "GW",
+                  "GY",
+                  "HK",
+                  "HM",
+                  "HN",
+                  "HR",
+                  "HT",
+                  "HU",
+                  "ID",
+                  "IE",
+                  "IL",
+                  "IM",
+                  "IN",
+                  "IO",
+                  "IQ",
+                  "IR",
+                  "IS",
+                  "IT",
+                  "JE",
+                  "JM",
+                  "JO",
+                  "JP",
+                  "KE",
+                  "KG",
+                  "KH",
+                  "KI",
+                  "KM",
+                  "KN",
+                  "KP",
+                  "KR",
+                  "KW",
+                  "KY",
+                  "KZ",
+                  "LA",
+                  "LB",
+                  "LC",
+                  "LI",
+                  "LK",
+                  "LR",
+                  "LS",
+                  "LT",
+                  "LU",
+                  "LV",
+                  "LY",
+                  "MA",
+                  "MC",
+                  "MD",
+                  "ME",
+                  "MF",
+                  "MG",
+                  "MH",
+                  "MK",
+                  "ML",
+                  "MM",
+                  "MN",
+                  "MO",
+                  "MP",
+                  "MQ",
+                  "MR",
+                  "MS",
+                  "MT",
+                  "MU",
+                  "MV",
+                  "MW",
+                  "MX",
+                  "MY",
+                  "MZ",
+                  "NA",
+                  "NC",
+                  "NE",
+                  "NF",
+                  "NG",
+                  "NI",
+                  "NL",
+                  "NO",
+                  "NP",
+                  "NR",
+                  "NU",
+                  "NZ",
+                  "OM",
+                  "PA",
+                  "PE",
+                  "PF",
+                  "PG",
+                  "PH",
+                  "PK",
+                  "PL",
+                  "PM",
+                  "PN",
+                  "PR",
+                  "PS",
+                  "PT",
+                  "PW",
+                  "PY",
+                  "QA",
+                  "RE",
+                  "RO",
+                  "RS",
+                  "RU",
+                  "RW",
+                  "SA",
+                  "SB",
+                  "SC",
+                  "SD",
+                  "SE",
+                  "SG",
+                  "SH",
+                  "SI",
+                  "SJ",
+                  "SK",
+                  "SL",
+                  "SM",
+                  "SN",
+                  "SO",
+                  "SR",
+                  "SS",
+                  "ST",
+                  "SV",
+                  "SX",
+                  "SY",
+                  "SZ",
+                  "TC",
+                  "TD",
+                  "TF",
+                  "TG",
+                  "TH",
+                  "TJ",
+                  "TK",
+                  "TL",
+                  "TM",
+                  "TN",
+                  "TO",
+                  "TR",
+                  "TT",
+                  "TV",
+                  "TW",
+                  "TZ",
+                  "UA",
+                  "UG",
+                  "UM",
+                  "US",
+                  "UY",
+                  "UZ",
+                  "VA",
+                  "VC",
+                  "VE",
+                  "VG",
+                  "VI",
+                  "VN",
+                  "VU",
+                  "WF",
+                  "WS",
+                  "YE",
+                  "YT",
+                  "ZA",
+                  "ZM",
+                  "ZW"
+                ]
+              }
+            }
+          },
+          "required": [
+            "mode",
+            "codes"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "ANY"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "codes": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "codes": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+        },
+        "entry": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "INITIAL"
+                    },
+                    "service_id": {
+                      "type": "string",
+                      "pattern": "^svc_[a-f0-9]{32}$"
+                    }
+                  },
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "REPRESENTATIVE"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "ROUND"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "round_id": {
+                      "type": "string",
+                      "pattern": "^round_[a-f0-9]{64}$"
+                    },
+                    "round_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id",
+                    "round_id",
+                    "round_task_id"
+                  ]
+                }
+              ]
+            },
+            {
+              "properties": {
+                "scope": {
+                  "enum": [
+                    "INITIAL"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "aps_add_input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "usage_input",
+        "private_reference_items",
+        "selections",
+        "plan_id",
+        "profile_selected",
+        "economic_terms",
+        "activity_map_policy_id",
+        "activity_map_epoch",
+        "answer_review_policy_id",
+        "source_study_id",
+        "country_rule",
+        "entry"
+      ],
+      "properties": {
+        "target": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/target"
+        },
+        "usage_input": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/usage_input"
+        },
+        "private_reference_items": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/private_reference_items"
+        },
+        "selections": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/selections"
+        },
+        "plan_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/plan_id"
+        },
+        "profile_selected": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/profile_selected"
+        },
+        "economic_terms": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/economic_terms"
+        },
+        "activity_map_policy_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/activity_map_policy_id"
+        },
+        "activity_map_epoch": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/activity_map_epoch"
+        },
+        "answer_review_policy_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/answer_review_policy_id"
+        },
+        "source_study_id": {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/prepare_request/properties/source_study_id"
+        },
+        "country_rule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "enum": [
+                "ANY",
+                "ALLOW",
+                "DENY"
+              ]
+            },
+            "codes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "AD",
+                  "AE",
+                  "AF",
+                  "AG",
+                  "AI",
+                  "AL",
+                  "AM",
+                  "AO",
+                  "AQ",
+                  "AR",
+                  "AS",
+                  "AT",
+                  "AU",
+                  "AW",
+                  "AX",
+                  "AZ",
+                  "BA",
+                  "BB",
+                  "BD",
+                  "BE",
+                  "BF",
+                  "BG",
+                  "BH",
+                  "BI",
+                  "BJ",
+                  "BL",
+                  "BM",
+                  "BN",
+                  "BO",
+                  "BQ",
+                  "BR",
+                  "BS",
+                  "BT",
+                  "BV",
+                  "BW",
+                  "BY",
+                  "BZ",
+                  "CA",
+                  "CC",
+                  "CD",
+                  "CF",
+                  "CG",
+                  "CH",
+                  "CI",
+                  "CK",
+                  "CL",
+                  "CM",
+                  "CN",
+                  "CO",
+                  "CR",
+                  "CU",
+                  "CV",
+                  "CW",
+                  "CX",
+                  "CY",
+                  "CZ",
+                  "DE",
+                  "DJ",
+                  "DK",
+                  "DM",
+                  "DO",
+                  "DZ",
+                  "EC",
+                  "EE",
+                  "EG",
+                  "EH",
+                  "ER",
+                  "ES",
+                  "ET",
+                  "FI",
+                  "FJ",
+                  "FK",
+                  "FM",
+                  "FO",
+                  "FR",
+                  "GA",
+                  "GB",
+                  "GD",
+                  "GE",
+                  "GF",
+                  "GG",
+                  "GH",
+                  "GI",
+                  "GL",
+                  "GM",
+                  "GN",
+                  "GP",
+                  "GQ",
+                  "GR",
+                  "GS",
+                  "GT",
+                  "GU",
+                  "GW",
+                  "GY",
+                  "HK",
+                  "HM",
+                  "HN",
+                  "HR",
+                  "HT",
+                  "HU",
+                  "ID",
+                  "IE",
+                  "IL",
+                  "IM",
+                  "IN",
+                  "IO",
+                  "IQ",
+                  "IR",
+                  "IS",
+                  "IT",
+                  "JE",
+                  "JM",
+                  "JO",
+                  "JP",
+                  "KE",
+                  "KG",
+                  "KH",
+                  "KI",
+                  "KM",
+                  "KN",
+                  "KP",
+                  "KR",
+                  "KW",
+                  "KY",
+                  "KZ",
+                  "LA",
+                  "LB",
+                  "LC",
+                  "LI",
+                  "LK",
+                  "LR",
+                  "LS",
+                  "LT",
+                  "LU",
+                  "LV",
+                  "LY",
+                  "MA",
+                  "MC",
+                  "MD",
+                  "ME",
+                  "MF",
+                  "MG",
+                  "MH",
+                  "MK",
+                  "ML",
+                  "MM",
+                  "MN",
+                  "MO",
+                  "MP",
+                  "MQ",
+                  "MR",
+                  "MS",
+                  "MT",
+                  "MU",
+                  "MV",
+                  "MW",
+                  "MX",
+                  "MY",
+                  "MZ",
+                  "NA",
+                  "NC",
+                  "NE",
+                  "NF",
+                  "NG",
+                  "NI",
+                  "NL",
+                  "NO",
+                  "NP",
+                  "NR",
+                  "NU",
+                  "NZ",
+                  "OM",
+                  "PA",
+                  "PE",
+                  "PF",
+                  "PG",
+                  "PH",
+                  "PK",
+                  "PL",
+                  "PM",
+                  "PN",
+                  "PR",
+                  "PS",
+                  "PT",
+                  "PW",
+                  "PY",
+                  "QA",
+                  "RE",
+                  "RO",
+                  "RS",
+                  "RU",
+                  "RW",
+                  "SA",
+                  "SB",
+                  "SC",
+                  "SD",
+                  "SE",
+                  "SG",
+                  "SH",
+                  "SI",
+                  "SJ",
+                  "SK",
+                  "SL",
+                  "SM",
+                  "SN",
+                  "SO",
+                  "SR",
+                  "SS",
+                  "ST",
+                  "SV",
+                  "SX",
+                  "SY",
+                  "SZ",
+                  "TC",
+                  "TD",
+                  "TF",
+                  "TG",
+                  "TH",
+                  "TJ",
+                  "TK",
+                  "TL",
+                  "TM",
+                  "TN",
+                  "TO",
+                  "TR",
+                  "TT",
+                  "TV",
+                  "TW",
+                  "TZ",
+                  "UA",
+                  "UG",
+                  "UM",
+                  "US",
+                  "UY",
+                  "UZ",
+                  "VA",
+                  "VC",
+                  "VE",
+                  "VG",
+                  "VI",
+                  "VN",
+                  "VU",
+                  "WF",
+                  "WS",
+                  "YE",
+                  "YT",
+                  "ZA",
+                  "ZM",
+                  "ZW"
+                ]
+              }
+            }
+          },
+          "required": [
+            "mode",
+            "codes"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "ANY"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "codes": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "codes": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          ],
+          "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+        },
+        "entry": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "INITIAL"
+                    },
+                    "service_id": {
+                      "type": "string",
+                      "pattern": "^svc_[a-f0-9]{32}$"
+                    }
+                  },
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "REPRESENTATIVE"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "ROUND"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "round_id": {
+                      "type": "string",
+                      "pattern": "^round_[a-f0-9]{64}$"
+                    },
+                    "round_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id",
+                    "round_id",
+                    "round_task_id"
+                  ]
+                }
+              ]
+            },
+            {
+              "properties": {
+                "scope": {
+                  "enum": [
+                    "REPRESENTATIVE",
+                    "ROUND"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "input": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/template_new_input"
+        },
+        {
+          "$ref": "#/$defs/template_add_input"
+        },
+        {
+          "$ref": "#/$defs/aps_new_input"
+        },
+        {
+          "$ref": "#/$defs/aps_add_input"
+        }
+      ]
+    },
+    "source_read_proof": {
+      "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/read_request"
+    },
+    "recovery_proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "challenge_token",
+        "typed_data",
+        "signature"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.registration_read_request.v1"
+        },
+        "challenge_token": {
+          "type": "string",
+          "pattern": "^v1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$"
+        },
+        "typed_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "domain",
+            "primaryType",
+            "types",
+            "message"
+          ],
+          "properties": {
+            "domain": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "version",
+                "chainId"
+              ],
+              "properties": {
+                "name": {
+                  "const": "LNChurch Registration Recovery"
+                },
+                "version": {
+                  "const": "1"
+                },
+                "chainId": {
+                  "const": 8453
+                }
+              }
+            },
+            "primaryType": {
+              "const": "OfferRegistrationRead"
+            },
+            "types": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "EIP712Domain",
+                "OfferRegistrationRead"
+              ],
+              "properties": {
+                "EIP712Domain": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "OfferRegistrationRead": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "message": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "audience",
+                "action",
+                "profile",
+                "operationRef",
+                "payer",
+                "nonce",
+                "issuedAt",
+                "expiresAt"
+              ],
+              "properties": {
+                "audience": {
+                  "enum": [
+                    "https://kari.mayim-mayim.com/api/agent/task-offer-registration-recovery/status",
+                    "https://kari.mayim-mayim.com/api/survey/registration-recovery/status"
+                  ]
+                },
+                "action": {
+                  "const": "read_registration_result"
+                },
+                "profile": {
+                  "$ref": "#/$defs/profile"
+                },
+                "operationRef": {
+                  "$ref": "#/$defs/operation_ref"
+                },
+                "payer": {
+                  "$ref": "#/$defs/payer"
+                },
+                "nonce": {
+                  "type": "string",
+                  "pattern": "^0x[a-f0-9]{64}$"
+                },
+                "issuedAt": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          }
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^0x(?:[0-9a-fA-F]{2})+$"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "value",
+        "validAfter",
+        "validBefore",
+        "nonce"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/payer"
+        },
+        "to": {
+          "$ref": "#/$defs/payer"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "validAfter": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "validBefore": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "nonce": {
+          "type": "string",
+          "pattern": "^0x[a-f0-9]{64}$"
+        }
+      }
+    },
+    "payment_required": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x402Version",
+        "resource",
+        "accepts"
+      ],
+      "properties": {
+        "x402Version": {
+          "const": 2
+        },
+        "resource": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "url",
+            "description",
+            "mimeType"
+          ],
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": {
+              "type": "string"
+            },
+            "mimeType": {
+              "const": "application/json"
+            }
+          }
+        },
+        "accepts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scheme",
+              "network",
+              "asset",
+              "amount",
+              "payTo",
+              "maxTimeoutSeconds",
+              "extra"
+            ],
+            "properties": {
+              "scheme": {
+                "const": "exact"
+              },
+              "network": {
+                "const": "eip155:8453"
+              },
+              "asset": {
+                "const": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]*$"
+              },
+              "payTo": {
+                "$ref": "#/$defs/payer"
+              },
+              "maxTimeoutSeconds": {
+                "const": 300
+              },
+              "extra": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "version"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "USD Coin"
+                  },
+                  "version": {
+                    "const": "2"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "economics": {
+      "oneOf": [
+        {
+          "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/quote_request/properties/economic_terms"
+        },
+        {
+          "$ref": "../agent-task-specs/endpoint_choice_reason.v2/2.6.0/catalog-registration.schema.json#/template/properties/economic_terms"
+        }
+      ]
+    },
+    "create_request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "handoff_token",
+            "operation_kind",
+            "input"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_create_request.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "handoff_token": {
+              "$ref": "#/$defs/handoff_token"
+            },
+            "operation_kind": {
+              "const": "template_new"
+            },
+            "input": {
+              "$ref": "#/$defs/template_new_input"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "handoff_token",
+            "operation_kind",
+            "input"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_create_request.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "handoff_token": {
+              "$ref": "#/$defs/handoff_token"
+            },
+            "operation_kind": {
+              "const": "template_add"
+            },
+            "input": {
+              "$ref": "#/$defs/template_add_input"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "handoff_token",
+            "operation_kind",
+            "input",
+            "preparation_id",
+            "preparation_token"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_create_request.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "handoff_token": {
+              "$ref": "#/$defs/handoff_token"
+            },
+            "operation_kind": {
+              "const": "aps_new"
+            },
+            "input": {
+              "$ref": "#/$defs/aps_new_input"
+            },
+            "preparation_id": {
+              "type": "string",
+              "pattern": "^prep_[a-f0-9]{32}$"
+            },
+            "preparation_token": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "handoff_token",
+            "operation_kind",
+            "input",
+            "preparation_id",
+            "preparation_token"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_create_request.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "handoff_token": {
+              "$ref": "#/$defs/handoff_token"
+            },
+            "operation_kind": {
+              "const": "aps_add"
+            },
+            "input": {
+              "$ref": "#/$defs/aps_add_input"
+            },
+            "preparation_id": {
+              "type": "string",
+              "pattern": "^prep_[a-f0-9]{32}$"
+            },
+            "preparation_token": {
+              "$ref": "#/$defs/digest"
+            },
+            "source_read_proof": {
+              "$ref": "#/$defs/source_read_proof"
+            }
+          }
+        }
+      ]
+    },
+    "read_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "handoff_token"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_read_request.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "handoff_token": {
+          "$ref": "#/$defs/handoff_token"
+        },
+        "source_read_proof": {
+          "$ref": "#/$defs/source_read_proof"
+        }
+      }
+    },
+    "confirm_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "handoff_token",
+        "snapshot_digest",
+        "confirmation_key",
+        "input"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_confirm_request.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "handoff_token": {
+          "$ref": "#/$defs/handoff_token"
+        },
+        "snapshot_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "confirmation_key": {
+          "$ref": "#/$defs/key"
+        },
+        "input": {
+          "$ref": "#/$defs/input"
+        },
+        "source_read_proof": {
+          "$ref": "#/$defs/source_read_proof"
+        }
+      }
+    },
+    "begin_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "handoff_token",
+        "confirmation_ref",
+        "confirmation_digest",
+        "payer",
+        "begin_key"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_begin_request.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "handoff_token": {
+          "$ref": "#/$defs/handoff_token"
+        },
+        "confirmation_ref": {
+          "$ref": "#/$defs/confirmation_ref"
+        },
+        "confirmation_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "payer": {
+          "$ref": "#/$defs/payer"
+        },
+        "begin_key": {
+          "$ref": "#/$defs/key"
+        }
+      }
+    },
+    "retry_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "handoff_token",
+        "binding_id",
+        "recovery_proof"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_retry_request.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "handoff_token": {
+          "$ref": "#/$defs/handoff_token"
+        },
+        "binding_id": {
+          "$ref": "#/$defs/binding_id"
+        },
+        "recovery_proof": {
+          "$ref": "#/$defs/recovery_proof"
+        }
+      }
+    },
+    "create_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "operation_kind",
+        "created_at",
+        "expires_at",
+        "snapshot_digest",
+        "handoff_url"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_create_response.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "operation_kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "created_at": {
+          "$ref": "#/$defs/time"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "snapshot_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "handoff_url": {
+          "type": "string",
+          "pattern": "^https://kari\\.mayim-mayim\\.com/(aps|for-agents)\\.html\\?lang=(ja|en)#requester-handoff=hnd_[a-f0-9]{32}\\.[A-Za-z0-9_-]{43}$"
+        }
+      }
+    },
+    "read_response": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "operation_kind",
+            "created_at",
+            "expires_at",
+            "snapshot_digest",
+            "state",
+            "input",
+            "preview",
+            "source_access"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_read_response.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "operation_kind": {
+              "$ref": "#/$defs/kind"
+            },
+            "created_at": {
+              "$ref": "#/$defs/time"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/time"
+            },
+            "snapshot_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "state": {
+              "const": "READY"
+            },
+            "input": {
+              "$ref": "#/$defs/input"
+            },
+            "preview": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "source_access": {
+              "enum": [
+                "PUBLIC",
+                "AUTHENTICATION_REQUIRED",
+                "AUTHORIZED"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "handoff_id",
+            "operation_kind",
+            "created_at",
+            "expires_at",
+            "snapshot_digest",
+            "state",
+            "profile",
+            "operation_ref",
+            "payer",
+            "chain_id"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_read_response.v2"
+            },
+            "handoff_id": {
+              "$ref": "#/$defs/handoff_id"
+            },
+            "operation_kind": {
+              "$ref": "#/$defs/kind"
+            },
+            "created_at": {
+              "$ref": "#/$defs/time"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/time"
+            },
+            "snapshot_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "state": {
+              "const": "REGISTRATION_STARTED"
+            },
+            "profile": {
+              "$ref": "#/$defs/profile"
+            },
+            "operation_ref": {
+              "$ref": "#/$defs/operation_ref"
+            },
+            "payer": {
+              "$ref": "#/$defs/payer"
+            },
+            "chain_id": {
+              "const": 8453
+            }
+          }
+        }
+      ]
+    },
+    "confirm_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "confirmation_ref",
+        "confirmation_digest",
+        "operation_kind",
+        "preview",
+        "payment_required",
+        "economic_terms",
+        "expires_at",
+        "applied_conditions"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_confirm_response.v2"
+        },
+        "confirmation_ref": {
+          "$ref": "#/$defs/confirmation_ref"
+        },
+        "confirmation_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "operation_kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "preview": {
+          "type": "object"
+        },
+        "payment_required": {
+          "$ref": "#/$defs/payment_required"
+        },
+        "economic_terms": {
+          "$ref": "#/$defs/economics"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "applied_conditions": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "country_rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "ALLOW",
+                        "DENY"
+                      ]
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "AD",
+                          "AE",
+                          "AF",
+                          "AG",
+                          "AI",
+                          "AL",
+                          "AM",
+                          "AO",
+                          "AQ",
+                          "AR",
+                          "AS",
+                          "AT",
+                          "AU",
+                          "AW",
+                          "AX",
+                          "AZ",
+                          "BA",
+                          "BB",
+                          "BD",
+                          "BE",
+                          "BF",
+                          "BG",
+                          "BH",
+                          "BI",
+                          "BJ",
+                          "BL",
+                          "BM",
+                          "BN",
+                          "BO",
+                          "BQ",
+                          "BR",
+                          "BS",
+                          "BT",
+                          "BV",
+                          "BW",
+                          "BY",
+                          "BZ",
+                          "CA",
+                          "CC",
+                          "CD",
+                          "CF",
+                          "CG",
+                          "CH",
+                          "CI",
+                          "CK",
+                          "CL",
+                          "CM",
+                          "CN",
+                          "CO",
+                          "CR",
+                          "CU",
+                          "CV",
+                          "CW",
+                          "CX",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DJ",
+                          "DK",
+                          "DM",
+                          "DO",
+                          "DZ",
+                          "EC",
+                          "EE",
+                          "EG",
+                          "EH",
+                          "ER",
+                          "ES",
+                          "ET",
+                          "FI",
+                          "FJ",
+                          "FK",
+                          "FM",
+                          "FO",
+                          "FR",
+                          "GA",
+                          "GB",
+                          "GD",
+                          "GE",
+                          "GF",
+                          "GG",
+                          "GH",
+                          "GI",
+                          "GL",
+                          "GM",
+                          "GN",
+                          "GP",
+                          "GQ",
+                          "GR",
+                          "GS",
+                          "GT",
+                          "GU",
+                          "GW",
+                          "GY",
+                          "HK",
+                          "HM",
+                          "HN",
+                          "HR",
+                          "HT",
+                          "HU",
+                          "ID",
+                          "IE",
+                          "IL",
+                          "IM",
+                          "IN",
+                          "IO",
+                          "IQ",
+                          "IR",
+                          "IS",
+                          "IT",
+                          "JE",
+                          "JM",
+                          "JO",
+                          "JP",
+                          "KE",
+                          "KG",
+                          "KH",
+                          "KI",
+                          "KM",
+                          "KN",
+                          "KP",
+                          "KR",
+                          "KW",
+                          "KY",
+                          "KZ",
+                          "LA",
+                          "LB",
+                          "LC",
+                          "LI",
+                          "LK",
+                          "LR",
+                          "LS",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "LY",
+                          "MA",
+                          "MC",
+                          "MD",
+                          "ME",
+                          "MF",
+                          "MG",
+                          "MH",
+                          "MK",
+                          "ML",
+                          "MM",
+                          "MN",
+                          "MO",
+                          "MP",
+                          "MQ",
+                          "MR",
+                          "MS",
+                          "MT",
+                          "MU",
+                          "MV",
+                          "MW",
+                          "MX",
+                          "MY",
+                          "MZ",
+                          "NA",
+                          "NC",
+                          "NE",
+                          "NF",
+                          "NG",
+                          "NI",
+                          "NL",
+                          "NO",
+                          "NP",
+                          "NR",
+                          "NU",
+                          "NZ",
+                          "OM",
+                          "PA",
+                          "PE",
+                          "PF",
+                          "PG",
+                          "PH",
+                          "PK",
+                          "PL",
+                          "PM",
+                          "PN",
+                          "PR",
+                          "PS",
+                          "PT",
+                          "PW",
+                          "PY",
+                          "QA",
+                          "RE",
+                          "RO",
+                          "RS",
+                          "RU",
+                          "RW",
+                          "SA",
+                          "SB",
+                          "SC",
+                          "SD",
+                          "SE",
+                          "SG",
+                          "SH",
+                          "SI",
+                          "SJ",
+                          "SK",
+                          "SL",
+                          "SM",
+                          "SN",
+                          "SO",
+                          "SR",
+                          "SS",
+                          "ST",
+                          "SV",
+                          "SX",
+                          "SY",
+                          "SZ",
+                          "TC",
+                          "TD",
+                          "TF",
+                          "TG",
+                          "TH",
+                          "TJ",
+                          "TK",
+                          "TL",
+                          "TM",
+                          "TN",
+                          "TO",
+                          "TR",
+                          "TT",
+                          "TV",
+                          "TW",
+                          "TZ",
+                          "UA",
+                          "UG",
+                          "UM",
+                          "US",
+                          "UY",
+                          "UZ",
+                          "VA",
+                          "VC",
+                          "VE",
+                          "VG",
+                          "VI",
+                          "VN",
+                          "VU",
+                          "WF",
+                          "WS",
+                          "YE",
+                          "YT",
+                          "ZA",
+                          "ZM",
+                          "ZW"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "codes"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "codes": {
+                            "maxItems": 0
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "codes": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                },
+                "exclude_prior_claims": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "TASK"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "TEMPLATE"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^tpl_[a-f0-9]{32}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "SERVICE"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^svc_[a-f0-9]{32}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      }
+                    ]
+                  },
+                  "description": "At most three distinct (kind,id) pairs after normalization; server deduplicates and sorts. Reject a fourth distinct pair, wrong ID/type, unpublished or unrelated references.",
+                  "maxItems": 3,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "country_rule",
+                "exclude_prior_claims"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "country_rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "ALLOW",
+                        "DENY"
+                      ]
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "AD",
+                          "AE",
+                          "AF",
+                          "AG",
+                          "AI",
+                          "AL",
+                          "AM",
+                          "AO",
+                          "AQ",
+                          "AR",
+                          "AS",
+                          "AT",
+                          "AU",
+                          "AW",
+                          "AX",
+                          "AZ",
+                          "BA",
+                          "BB",
+                          "BD",
+                          "BE",
+                          "BF",
+                          "BG",
+                          "BH",
+                          "BI",
+                          "BJ",
+                          "BL",
+                          "BM",
+                          "BN",
+                          "BO",
+                          "BQ",
+                          "BR",
+                          "BS",
+                          "BT",
+                          "BV",
+                          "BW",
+                          "BY",
+                          "BZ",
+                          "CA",
+                          "CC",
+                          "CD",
+                          "CF",
+                          "CG",
+                          "CH",
+                          "CI",
+                          "CK",
+                          "CL",
+                          "CM",
+                          "CN",
+                          "CO",
+                          "CR",
+                          "CU",
+                          "CV",
+                          "CW",
+                          "CX",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DJ",
+                          "DK",
+                          "DM",
+                          "DO",
+                          "DZ",
+                          "EC",
+                          "EE",
+                          "EG",
+                          "EH",
+                          "ER",
+                          "ES",
+                          "ET",
+                          "FI",
+                          "FJ",
+                          "FK",
+                          "FM",
+                          "FO",
+                          "FR",
+                          "GA",
+                          "GB",
+                          "GD",
+                          "GE",
+                          "GF",
+                          "GG",
+                          "GH",
+                          "GI",
+                          "GL",
+                          "GM",
+                          "GN",
+                          "GP",
+                          "GQ",
+                          "GR",
+                          "GS",
+                          "GT",
+                          "GU",
+                          "GW",
+                          "GY",
+                          "HK",
+                          "HM",
+                          "HN",
+                          "HR",
+                          "HT",
+                          "HU",
+                          "ID",
+                          "IE",
+                          "IL",
+                          "IM",
+                          "IN",
+                          "IO",
+                          "IQ",
+                          "IR",
+                          "IS",
+                          "IT",
+                          "JE",
+                          "JM",
+                          "JO",
+                          "JP",
+                          "KE",
+                          "KG",
+                          "KH",
+                          "KI",
+                          "KM",
+                          "KN",
+                          "KP",
+                          "KR",
+                          "KW",
+                          "KY",
+                          "KZ",
+                          "LA",
+                          "LB",
+                          "LC",
+                          "LI",
+                          "LK",
+                          "LR",
+                          "LS",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "LY",
+                          "MA",
+                          "MC",
+                          "MD",
+                          "ME",
+                          "MF",
+                          "MG",
+                          "MH",
+                          "MK",
+                          "ML",
+                          "MM",
+                          "MN",
+                          "MO",
+                          "MP",
+                          "MQ",
+                          "MR",
+                          "MS",
+                          "MT",
+                          "MU",
+                          "MV",
+                          "MW",
+                          "MX",
+                          "MY",
+                          "MZ",
+                          "NA",
+                          "NC",
+                          "NE",
+                          "NF",
+                          "NG",
+                          "NI",
+                          "NL",
+                          "NO",
+                          "NP",
+                          "NR",
+                          "NU",
+                          "NZ",
+                          "OM",
+                          "PA",
+                          "PE",
+                          "PF",
+                          "PG",
+                          "PH",
+                          "PK",
+                          "PL",
+                          "PM",
+                          "PN",
+                          "PR",
+                          "PS",
+                          "PT",
+                          "PW",
+                          "PY",
+                          "QA",
+                          "RE",
+                          "RO",
+                          "RS",
+                          "RU",
+                          "RW",
+                          "SA",
+                          "SB",
+                          "SC",
+                          "SD",
+                          "SE",
+                          "SG",
+                          "SH",
+                          "SI",
+                          "SJ",
+                          "SK",
+                          "SL",
+                          "SM",
+                          "SN",
+                          "SO",
+                          "SR",
+                          "SS",
+                          "ST",
+                          "SV",
+                          "SX",
+                          "SY",
+                          "SZ",
+                          "TC",
+                          "TD",
+                          "TF",
+                          "TG",
+                          "TH",
+                          "TJ",
+                          "TK",
+                          "TL",
+                          "TM",
+                          "TN",
+                          "TO",
+                          "TR",
+                          "TT",
+                          "TV",
+                          "TW",
+                          "TZ",
+                          "UA",
+                          "UG",
+                          "UM",
+                          "US",
+                          "UY",
+                          "UZ",
+                          "VA",
+                          "VC",
+                          "VE",
+                          "VG",
+                          "VI",
+                          "VN",
+                          "VU",
+                          "WF",
+                          "WS",
+                          "YE",
+                          "YT",
+                          "ZA",
+                          "ZM",
+                          "ZW"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "codes"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "codes": {
+                            "maxItems": 0
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "codes": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                },
+                "exclude_template_participants": {
+                  "type": "boolean"
+                },
+                "template_id": {
+                  "type": "string",
+                  "pattern": "^tpl_[a-f0-9]{32}$"
+                }
+              },
+              "required": [
+                "country_rule",
+                "exclude_template_participants"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "country_rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "ALLOW",
+                        "DENY"
+                      ]
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "AD",
+                          "AE",
+                          "AF",
+                          "AG",
+                          "AI",
+                          "AL",
+                          "AM",
+                          "AO",
+                          "AQ",
+                          "AR",
+                          "AS",
+                          "AT",
+                          "AU",
+                          "AW",
+                          "AX",
+                          "AZ",
+                          "BA",
+                          "BB",
+                          "BD",
+                          "BE",
+                          "BF",
+                          "BG",
+                          "BH",
+                          "BI",
+                          "BJ",
+                          "BL",
+                          "BM",
+                          "BN",
+                          "BO",
+                          "BQ",
+                          "BR",
+                          "BS",
+                          "BT",
+                          "BV",
+                          "BW",
+                          "BY",
+                          "BZ",
+                          "CA",
+                          "CC",
+                          "CD",
+                          "CF",
+                          "CG",
+                          "CH",
+                          "CI",
+                          "CK",
+                          "CL",
+                          "CM",
+                          "CN",
+                          "CO",
+                          "CR",
+                          "CU",
+                          "CV",
+                          "CW",
+                          "CX",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DJ",
+                          "DK",
+                          "DM",
+                          "DO",
+                          "DZ",
+                          "EC",
+                          "EE",
+                          "EG",
+                          "EH",
+                          "ER",
+                          "ES",
+                          "ET",
+                          "FI",
+                          "FJ",
+                          "FK",
+                          "FM",
+                          "FO",
+                          "FR",
+                          "GA",
+                          "GB",
+                          "GD",
+                          "GE",
+                          "GF",
+                          "GG",
+                          "GH",
+                          "GI",
+                          "GL",
+                          "GM",
+                          "GN",
+                          "GP",
+                          "GQ",
+                          "GR",
+                          "GS",
+                          "GT",
+                          "GU",
+                          "GW",
+                          "GY",
+                          "HK",
+                          "HM",
+                          "HN",
+                          "HR",
+                          "HT",
+                          "HU",
+                          "ID",
+                          "IE",
+                          "IL",
+                          "IM",
+                          "IN",
+                          "IO",
+                          "IQ",
+                          "IR",
+                          "IS",
+                          "IT",
+                          "JE",
+                          "JM",
+                          "JO",
+                          "JP",
+                          "KE",
+                          "KG",
+                          "KH",
+                          "KI",
+                          "KM",
+                          "KN",
+                          "KP",
+                          "KR",
+                          "KW",
+                          "KY",
+                          "KZ",
+                          "LA",
+                          "LB",
+                          "LC",
+                          "LI",
+                          "LK",
+                          "LR",
+                          "LS",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "LY",
+                          "MA",
+                          "MC",
+                          "MD",
+                          "ME",
+                          "MF",
+                          "MG",
+                          "MH",
+                          "MK",
+                          "ML",
+                          "MM",
+                          "MN",
+                          "MO",
+                          "MP",
+                          "MQ",
+                          "MR",
+                          "MS",
+                          "MT",
+                          "MU",
+                          "MV",
+                          "MW",
+                          "MX",
+                          "MY",
+                          "MZ",
+                          "NA",
+                          "NC",
+                          "NE",
+                          "NF",
+                          "NG",
+                          "NI",
+                          "NL",
+                          "NO",
+                          "NP",
+                          "NR",
+                          "NU",
+                          "NZ",
+                          "OM",
+                          "PA",
+                          "PE",
+                          "PF",
+                          "PG",
+                          "PH",
+                          "PK",
+                          "PL",
+                          "PM",
+                          "PN",
+                          "PR",
+                          "PS",
+                          "PT",
+                          "PW",
+                          "PY",
+                          "QA",
+                          "RE",
+                          "RO",
+                          "RS",
+                          "RU",
+                          "RW",
+                          "SA",
+                          "SB",
+                          "SC",
+                          "SD",
+                          "SE",
+                          "SG",
+                          "SH",
+                          "SI",
+                          "SJ",
+                          "SK",
+                          "SL",
+                          "SM",
+                          "SN",
+                          "SO",
+                          "SR",
+                          "SS",
+                          "ST",
+                          "SV",
+                          "SX",
+                          "SY",
+                          "SZ",
+                          "TC",
+                          "TD",
+                          "TF",
+                          "TG",
+                          "TH",
+                          "TJ",
+                          "TK",
+                          "TL",
+                          "TM",
+                          "TN",
+                          "TO",
+                          "TR",
+                          "TT",
+                          "TV",
+                          "TW",
+                          "TZ",
+                          "UA",
+                          "UG",
+                          "UM",
+                          "US",
+                          "UY",
+                          "UZ",
+                          "VA",
+                          "VC",
+                          "VE",
+                          "VG",
+                          "VI",
+                          "VN",
+                          "VU",
+                          "WF",
+                          "WS",
+                          "YE",
+                          "YT",
+                          "ZA",
+                          "ZM",
+                          "ZW"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "codes"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "codes": {
+                            "maxItems": 0
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "codes": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                },
+                "exclude_prior_claims": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "TASK"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "TEMPLATE"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^tpl_[a-f0-9]{32}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "const": "SERVICE"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^svc_[a-f0-9]{32}$"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      }
+                    ]
+                  },
+                  "description": "At most three distinct (kind,id) pairs after normalization; server deduplicates and sorts. Reject a fourth distinct pair, wrong ID/type, unpublished or unrelated references.",
+                  "maxItems": 3,
+                  "uniqueItems": true
+                },
+                "participation": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "INCLUDE",
+                        "EXCLUDE"
+                      ]
+                    },
+                    "source_task_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "mode"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "not": {
+                          "required": [
+                            "source_task_id"
+                          ]
+                        }
+                      },
+                      "else": {
+                        "required": [
+                          "source_task_id"
+                        ],
+                        "properties": {
+                          "source_task_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "country_rule",
+                "exclude_prior_claims",
+                "participation"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "country_rule": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "enum": [
+                        "ANY",
+                        "ALLOW",
+                        "DENY"
+                      ]
+                    },
+                    "codes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "AD",
+                          "AE",
+                          "AF",
+                          "AG",
+                          "AI",
+                          "AL",
+                          "AM",
+                          "AO",
+                          "AQ",
+                          "AR",
+                          "AS",
+                          "AT",
+                          "AU",
+                          "AW",
+                          "AX",
+                          "AZ",
+                          "BA",
+                          "BB",
+                          "BD",
+                          "BE",
+                          "BF",
+                          "BG",
+                          "BH",
+                          "BI",
+                          "BJ",
+                          "BL",
+                          "BM",
+                          "BN",
+                          "BO",
+                          "BQ",
+                          "BR",
+                          "BS",
+                          "BT",
+                          "BV",
+                          "BW",
+                          "BY",
+                          "BZ",
+                          "CA",
+                          "CC",
+                          "CD",
+                          "CF",
+                          "CG",
+                          "CH",
+                          "CI",
+                          "CK",
+                          "CL",
+                          "CM",
+                          "CN",
+                          "CO",
+                          "CR",
+                          "CU",
+                          "CV",
+                          "CW",
+                          "CX",
+                          "CY",
+                          "CZ",
+                          "DE",
+                          "DJ",
+                          "DK",
+                          "DM",
+                          "DO",
+                          "DZ",
+                          "EC",
+                          "EE",
+                          "EG",
+                          "EH",
+                          "ER",
+                          "ES",
+                          "ET",
+                          "FI",
+                          "FJ",
+                          "FK",
+                          "FM",
+                          "FO",
+                          "FR",
+                          "GA",
+                          "GB",
+                          "GD",
+                          "GE",
+                          "GF",
+                          "GG",
+                          "GH",
+                          "GI",
+                          "GL",
+                          "GM",
+                          "GN",
+                          "GP",
+                          "GQ",
+                          "GR",
+                          "GS",
+                          "GT",
+                          "GU",
+                          "GW",
+                          "GY",
+                          "HK",
+                          "HM",
+                          "HN",
+                          "HR",
+                          "HT",
+                          "HU",
+                          "ID",
+                          "IE",
+                          "IL",
+                          "IM",
+                          "IN",
+                          "IO",
+                          "IQ",
+                          "IR",
+                          "IS",
+                          "IT",
+                          "JE",
+                          "JM",
+                          "JO",
+                          "JP",
+                          "KE",
+                          "KG",
+                          "KH",
+                          "KI",
+                          "KM",
+                          "KN",
+                          "KP",
+                          "KR",
+                          "KW",
+                          "KY",
+                          "KZ",
+                          "LA",
+                          "LB",
+                          "LC",
+                          "LI",
+                          "LK",
+                          "LR",
+                          "LS",
+                          "LT",
+                          "LU",
+                          "LV",
+                          "LY",
+                          "MA",
+                          "MC",
+                          "MD",
+                          "ME",
+                          "MF",
+                          "MG",
+                          "MH",
+                          "MK",
+                          "ML",
+                          "MM",
+                          "MN",
+                          "MO",
+                          "MP",
+                          "MQ",
+                          "MR",
+                          "MS",
+                          "MT",
+                          "MU",
+                          "MV",
+                          "MW",
+                          "MX",
+                          "MY",
+                          "MZ",
+                          "NA",
+                          "NC",
+                          "NE",
+                          "NF",
+                          "NG",
+                          "NI",
+                          "NL",
+                          "NO",
+                          "NP",
+                          "NR",
+                          "NU",
+                          "NZ",
+                          "OM",
+                          "PA",
+                          "PE",
+                          "PF",
+                          "PG",
+                          "PH",
+                          "PK",
+                          "PL",
+                          "PM",
+                          "PN",
+                          "PR",
+                          "PS",
+                          "PT",
+                          "PW",
+                          "PY",
+                          "QA",
+                          "RE",
+                          "RO",
+                          "RS",
+                          "RU",
+                          "RW",
+                          "SA",
+                          "SB",
+                          "SC",
+                          "SD",
+                          "SE",
+                          "SG",
+                          "SH",
+                          "SI",
+                          "SJ",
+                          "SK",
+                          "SL",
+                          "SM",
+                          "SN",
+                          "SO",
+                          "SR",
+                          "SS",
+                          "ST",
+                          "SV",
+                          "SX",
+                          "SY",
+                          "SZ",
+                          "TC",
+                          "TD",
+                          "TF",
+                          "TG",
+                          "TH",
+                          "TJ",
+                          "TK",
+                          "TL",
+                          "TM",
+                          "TN",
+                          "TO",
+                          "TR",
+                          "TT",
+                          "TV",
+                          "TW",
+                          "TZ",
+                          "UA",
+                          "UG",
+                          "UM",
+                          "US",
+                          "UY",
+                          "UZ",
+                          "VA",
+                          "VC",
+                          "VE",
+                          "VG",
+                          "VI",
+                          "VN",
+                          "VU",
+                          "WF",
+                          "WS",
+                          "YE",
+                          "YT",
+                          "ZA",
+                          "ZM",
+                          "ZW"
+                        ]
+                      },
+                      "uniqueItems": true
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "codes"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "codes": {
+                            "maxItems": 0
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "codes": {
+                            "minItems": 1
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                },
+                "entry": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "scope": {
+                          "const": "INITIAL"
+                        },
+                        "service_id": {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        }
+                      },
+                      "required": [
+                        "scope"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "scope": {
+                          "const": "REPRESENTATIVE"
+                        },
+                        "service_id": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^svc_[a-f0-9]{32}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "study_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "result_revision": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "basic_task_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "scope",
+                        "service_id",
+                        "study_id",
+                        "result_revision",
+                        "basic_task_id"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "scope": {
+                          "const": "ROUND"
+                        },
+                        "service_id": {
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^svc_[a-f0-9]{32}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "study_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "result_revision": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "basic_task_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "round_id": {
+                          "type": "string",
+                          "pattern": "^round_[a-f0-9]{64}$"
+                        },
+                        "round_task_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "scope",
+                        "service_id",
+                        "study_id",
+                        "result_revision",
+                        "basic_task_id",
+                        "round_id",
+                        "round_task_id"
+                      ]
+                    }
+                  ]
+                },
+                "selections": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "reservation_key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "BLIND",
+                          "DISCLOSED",
+                          "DEEP_DIVE",
+                          "COMMON_COMPARISON",
+                          "REEVALUATION"
+                        ]
+                      },
+                      "participation": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "NONE"
+                              },
+                              "mode": {
+                                "const": "ANY"
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "TASK_ACCEPTED"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "INCLUDE",
+                                  "EXCLUDE"
+                                ]
+                              },
+                              "source_task_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode",
+                              "source_task_id"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "TASK_ACCEPTED"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "INCLUDE",
+                                  "EXCLUDE"
+                                ]
+                              },
+                              "source_reservation_key": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode",
+                              "source_reservation_key"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "SERVICE_CLAIM"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "INCLUDE",
+                                  "EXCLUDE"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "INITIAL_ACCEPTED"
+                              },
+                              "mode": {
+                                "const": "EXCLUDE"
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "basis": {
+                                "const": "INITIAL_ACCEPTED_OR_SERVICE_CLAIM"
+                              },
+                              "mode": {
+                                "const": "EXCLUDE"
+                              }
+                            },
+                            "required": [
+                              "basis",
+                              "mode"
+                            ]
+                          }
+                        ]
+                      },
+                      "source_snapshot_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "reservation_key",
+                      "kind",
+                      "participation"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "DEEP_DIVE"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "participation": {
+                              "properties": {
+                                "basis": {
+                                  "const": "TASK_ACCEPTED"
+                                },
+                                "mode": {
+                                  "const": "INCLUDE"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "country_rule",
+                "entry",
+                "selections"
+              ]
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operation_kind": {
+                "enum": [
+                  "template_new",
+                  "template_add"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "applied_conditions": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "country_rule": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "ANY",
+                          "ALLOW",
+                          "DENY"
+                        ]
+                      },
+                      "codes": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "AD",
+                            "AE",
+                            "AF",
+                            "AG",
+                            "AI",
+                            "AL",
+                            "AM",
+                            "AO",
+                            "AQ",
+                            "AR",
+                            "AS",
+                            "AT",
+                            "AU",
+                            "AW",
+                            "AX",
+                            "AZ",
+                            "BA",
+                            "BB",
+                            "BD",
+                            "BE",
+                            "BF",
+                            "BG",
+                            "BH",
+                            "BI",
+                            "BJ",
+                            "BL",
+                            "BM",
+                            "BN",
+                            "BO",
+                            "BQ",
+                            "BR",
+                            "BS",
+                            "BT",
+                            "BV",
+                            "BW",
+                            "BY",
+                            "BZ",
+                            "CA",
+                            "CC",
+                            "CD",
+                            "CF",
+                            "CG",
+                            "CH",
+                            "CI",
+                            "CK",
+                            "CL",
+                            "CM",
+                            "CN",
+                            "CO",
+                            "CR",
+                            "CU",
+                            "CV",
+                            "CW",
+                            "CX",
+                            "CY",
+                            "CZ",
+                            "DE",
+                            "DJ",
+                            "DK",
+                            "DM",
+                            "DO",
+                            "DZ",
+                            "EC",
+                            "EE",
+                            "EG",
+                            "EH",
+                            "ER",
+                            "ES",
+                            "ET",
+                            "FI",
+                            "FJ",
+                            "FK",
+                            "FM",
+                            "FO",
+                            "FR",
+                            "GA",
+                            "GB",
+                            "GD",
+                            "GE",
+                            "GF",
+                            "GG",
+                            "GH",
+                            "GI",
+                            "GL",
+                            "GM",
+                            "GN",
+                            "GP",
+                            "GQ",
+                            "GR",
+                            "GS",
+                            "GT",
+                            "GU",
+                            "GW",
+                            "GY",
+                            "HK",
+                            "HM",
+                            "HN",
+                            "HR",
+                            "HT",
+                            "HU",
+                            "ID",
+                            "IE",
+                            "IL",
+                            "IM",
+                            "IN",
+                            "IO",
+                            "IQ",
+                            "IR",
+                            "IS",
+                            "IT",
+                            "JE",
+                            "JM",
+                            "JO",
+                            "JP",
+                            "KE",
+                            "KG",
+                            "KH",
+                            "KI",
+                            "KM",
+                            "KN",
+                            "KP",
+                            "KR",
+                            "KW",
+                            "KY",
+                            "KZ",
+                            "LA",
+                            "LB",
+                            "LC",
+                            "LI",
+                            "LK",
+                            "LR",
+                            "LS",
+                            "LT",
+                            "LU",
+                            "LV",
+                            "LY",
+                            "MA",
+                            "MC",
+                            "MD",
+                            "ME",
+                            "MF",
+                            "MG",
+                            "MH",
+                            "MK",
+                            "ML",
+                            "MM",
+                            "MN",
+                            "MO",
+                            "MP",
+                            "MQ",
+                            "MR",
+                            "MS",
+                            "MT",
+                            "MU",
+                            "MV",
+                            "MW",
+                            "MX",
+                            "MY",
+                            "MZ",
+                            "NA",
+                            "NC",
+                            "NE",
+                            "NF",
+                            "NG",
+                            "NI",
+                            "NL",
+                            "NO",
+                            "NP",
+                            "NR",
+                            "NU",
+                            "NZ",
+                            "OM",
+                            "PA",
+                            "PE",
+                            "PF",
+                            "PG",
+                            "PH",
+                            "PK",
+                            "PL",
+                            "PM",
+                            "PN",
+                            "PR",
+                            "PS",
+                            "PT",
+                            "PW",
+                            "PY",
+                            "QA",
+                            "RE",
+                            "RO",
+                            "RS",
+                            "RU",
+                            "RW",
+                            "SA",
+                            "SB",
+                            "SC",
+                            "SD",
+                            "SE",
+                            "SG",
+                            "SH",
+                            "SI",
+                            "SJ",
+                            "SK",
+                            "SL",
+                            "SM",
+                            "SN",
+                            "SO",
+                            "SR",
+                            "SS",
+                            "ST",
+                            "SV",
+                            "SX",
+                            "SY",
+                            "SZ",
+                            "TC",
+                            "TD",
+                            "TF",
+                            "TG",
+                            "TH",
+                            "TJ",
+                            "TK",
+                            "TL",
+                            "TM",
+                            "TN",
+                            "TO",
+                            "TR",
+                            "TT",
+                            "TV",
+                            "TW",
+                            "TZ",
+                            "UA",
+                            "UG",
+                            "UM",
+                            "US",
+                            "UY",
+                            "UZ",
+                            "VA",
+                            "VC",
+                            "VE",
+                            "VG",
+                            "VI",
+                            "VN",
+                            "VU",
+                            "WF",
+                            "WS",
+                            "YE",
+                            "YT",
+                            "ZA",
+                            "ZM",
+                            "ZW"
+                          ]
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "codes"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "mode": {
+                              "const": "ANY"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "codes": {
+                              "maxItems": 0
+                            }
+                          }
+                        },
+                        "else": {
+                          "properties": {
+                            "codes": {
+                              "minItems": 1
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                  },
+                  "exclude_template_participants": {
+                    "type": "boolean"
+                  },
+                  "template_id": {
+                    "type": "string",
+                    "pattern": "^tpl_[a-f0-9]{32}$"
+                  }
+                },
+                "required": [
+                  "country_rule",
+                  "exclude_template_participants"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "applied_conditions": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "country_rule": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "ANY",
+                          "ALLOW",
+                          "DENY"
+                        ]
+                      },
+                      "codes": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "AD",
+                            "AE",
+                            "AF",
+                            "AG",
+                            "AI",
+                            "AL",
+                            "AM",
+                            "AO",
+                            "AQ",
+                            "AR",
+                            "AS",
+                            "AT",
+                            "AU",
+                            "AW",
+                            "AX",
+                            "AZ",
+                            "BA",
+                            "BB",
+                            "BD",
+                            "BE",
+                            "BF",
+                            "BG",
+                            "BH",
+                            "BI",
+                            "BJ",
+                            "BL",
+                            "BM",
+                            "BN",
+                            "BO",
+                            "BQ",
+                            "BR",
+                            "BS",
+                            "BT",
+                            "BV",
+                            "BW",
+                            "BY",
+                            "BZ",
+                            "CA",
+                            "CC",
+                            "CD",
+                            "CF",
+                            "CG",
+                            "CH",
+                            "CI",
+                            "CK",
+                            "CL",
+                            "CM",
+                            "CN",
+                            "CO",
+                            "CR",
+                            "CU",
+                            "CV",
+                            "CW",
+                            "CX",
+                            "CY",
+                            "CZ",
+                            "DE",
+                            "DJ",
+                            "DK",
+                            "DM",
+                            "DO",
+                            "DZ",
+                            "EC",
+                            "EE",
+                            "EG",
+                            "EH",
+                            "ER",
+                            "ES",
+                            "ET",
+                            "FI",
+                            "FJ",
+                            "FK",
+                            "FM",
+                            "FO",
+                            "FR",
+                            "GA",
+                            "GB",
+                            "GD",
+                            "GE",
+                            "GF",
+                            "GG",
+                            "GH",
+                            "GI",
+                            "GL",
+                            "GM",
+                            "GN",
+                            "GP",
+                            "GQ",
+                            "GR",
+                            "GS",
+                            "GT",
+                            "GU",
+                            "GW",
+                            "GY",
+                            "HK",
+                            "HM",
+                            "HN",
+                            "HR",
+                            "HT",
+                            "HU",
+                            "ID",
+                            "IE",
+                            "IL",
+                            "IM",
+                            "IN",
+                            "IO",
+                            "IQ",
+                            "IR",
+                            "IS",
+                            "IT",
+                            "JE",
+                            "JM",
+                            "JO",
+                            "JP",
+                            "KE",
+                            "KG",
+                            "KH",
+                            "KI",
+                            "KM",
+                            "KN",
+                            "KP",
+                            "KR",
+                            "KW",
+                            "KY",
+                            "KZ",
+                            "LA",
+                            "LB",
+                            "LC",
+                            "LI",
+                            "LK",
+                            "LR",
+                            "LS",
+                            "LT",
+                            "LU",
+                            "LV",
+                            "LY",
+                            "MA",
+                            "MC",
+                            "MD",
+                            "ME",
+                            "MF",
+                            "MG",
+                            "MH",
+                            "MK",
+                            "ML",
+                            "MM",
+                            "MN",
+                            "MO",
+                            "MP",
+                            "MQ",
+                            "MR",
+                            "MS",
+                            "MT",
+                            "MU",
+                            "MV",
+                            "MW",
+                            "MX",
+                            "MY",
+                            "MZ",
+                            "NA",
+                            "NC",
+                            "NE",
+                            "NF",
+                            "NG",
+                            "NI",
+                            "NL",
+                            "NO",
+                            "NP",
+                            "NR",
+                            "NU",
+                            "NZ",
+                            "OM",
+                            "PA",
+                            "PE",
+                            "PF",
+                            "PG",
+                            "PH",
+                            "PK",
+                            "PL",
+                            "PM",
+                            "PN",
+                            "PR",
+                            "PS",
+                            "PT",
+                            "PW",
+                            "PY",
+                            "QA",
+                            "RE",
+                            "RO",
+                            "RS",
+                            "RU",
+                            "RW",
+                            "SA",
+                            "SB",
+                            "SC",
+                            "SD",
+                            "SE",
+                            "SG",
+                            "SH",
+                            "SI",
+                            "SJ",
+                            "SK",
+                            "SL",
+                            "SM",
+                            "SN",
+                            "SO",
+                            "SR",
+                            "SS",
+                            "ST",
+                            "SV",
+                            "SX",
+                            "SY",
+                            "SZ",
+                            "TC",
+                            "TD",
+                            "TF",
+                            "TG",
+                            "TH",
+                            "TJ",
+                            "TK",
+                            "TL",
+                            "TM",
+                            "TN",
+                            "TO",
+                            "TR",
+                            "TT",
+                            "TV",
+                            "TW",
+                            "TZ",
+                            "UA",
+                            "UG",
+                            "UM",
+                            "US",
+                            "UY",
+                            "UZ",
+                            "VA",
+                            "VC",
+                            "VE",
+                            "VG",
+                            "VI",
+                            "VN",
+                            "VU",
+                            "WF",
+                            "WS",
+                            "YE",
+                            "YT",
+                            "ZA",
+                            "ZM",
+                            "ZW"
+                          ]
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "mode",
+                      "codes"
+                    ],
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "mode": {
+                              "const": "ANY"
+                            }
+                          }
+                        },
+                        "then": {
+                          "properties": {
+                            "codes": {
+                              "maxItems": 0
+                            }
+                          }
+                        },
+                        "else": {
+                          "properties": {
+                            "codes": {
+                              "minItems": 1
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+                  },
+                  "entry": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "scope": {
+                            "const": "INITIAL"
+                          },
+                          "service_id": {
+                            "type": "string",
+                            "pattern": "^svc_[a-f0-9]{32}$"
+                          }
+                        },
+                        "required": [
+                          "scope"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "scope": {
+                            "const": "REPRESENTATIVE"
+                          },
+                          "service_id": {
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^svc_[a-f0-9]{32}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "study_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          },
+                          "result_revision": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          },
+                          "basic_task_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "scope",
+                          "service_id",
+                          "study_id",
+                          "result_revision",
+                          "basic_task_id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "scope": {
+                            "const": "ROUND"
+                          },
+                          "service_id": {
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^svc_[a-f0-9]{32}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "study_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          },
+                          "result_revision": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          },
+                          "basic_task_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          },
+                          "round_id": {
+                            "type": "string",
+                            "pattern": "^round_[a-f0-9]{64}$"
+                          },
+                          "round_task_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "scope",
+                          "service_id",
+                          "study_id",
+                          "result_revision",
+                          "basic_task_id",
+                          "round_id",
+                          "round_task_id"
+                        ]
+                      }
+                    ]
+                  },
+                  "selections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "reservation_key": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        },
+                        "kind": {
+                          "enum": [
+                            "BLIND",
+                            "DISCLOSED",
+                            "DEEP_DIVE",
+                            "COMMON_COMPARISON",
+                            "REEVALUATION"
+                          ]
+                        },
+                        "participation": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "NONE"
+                                },
+                                "mode": {
+                                  "const": "ANY"
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "TASK_ACCEPTED"
+                                },
+                                "mode": {
+                                  "enum": [
+                                    "INCLUDE",
+                                    "EXCLUDE"
+                                  ]
+                                },
+                                "source_task_id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode",
+                                "source_task_id"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "TASK_ACCEPTED"
+                                },
+                                "mode": {
+                                  "enum": [
+                                    "INCLUDE",
+                                    "EXCLUDE"
+                                  ]
+                                },
+                                "source_reservation_key": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode",
+                                "source_reservation_key"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "SERVICE_CLAIM"
+                                },
+                                "mode": {
+                                  "enum": [
+                                    "INCLUDE",
+                                    "EXCLUDE"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "INITIAL_ACCEPTED"
+                                },
+                                "mode": {
+                                  "const": "EXCLUDE"
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "basis": {
+                                  "const": "INITIAL_ACCEPTED_OR_SERVICE_CLAIM"
+                                },
+                                "mode": {
+                                  "const": "EXCLUDE"
+                                }
+                              },
+                              "required": [
+                                "basis",
+                                "mode"
+                              ]
+                            }
+                          ]
+                        },
+                        "source_snapshot_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "reservation_key",
+                        "kind",
+                        "participation"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "kind": {
+                                "const": "DEEP_DIVE"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "participation": {
+                                "properties": {
+                                  "basis": {
+                                    "const": "TASK_ACCEPTED"
+                                  },
+                                  "mode": {
+                                    "const": "INCLUDE"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "country_rule",
+                  "entry",
+                  "selections"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "begin_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "binding_id",
+        "profile",
+        "operation_ref",
+        "payer",
+        "chain_id",
+        "request_digest",
+        "terms_digest",
+        "paid_path",
+        "purchase_request",
+        "payment_required",
+        "authorization"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_begin_response.v2"
+        },
+        "binding_id": {
+          "$ref": "#/$defs/binding_id"
+        },
+        "profile": {
+          "$ref": "#/$defs/profile"
+        },
+        "operation_ref": {
+          "$ref": "#/$defs/operation_ref"
+        },
+        "payer": {
+          "$ref": "#/$defs/payer"
+        },
+        "chain_id": {
+          "const": 8453
+        },
+        "request_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "terms_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "paid_path": {
+          "enum": [
+            "/api/bazaar/survey-templates",
+            "/api/bazaar/survey-tasks",
+            "/api/bazaar/task-offers"
+          ]
+        },
+        "purchase_request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/template_new_input"
+            },
+            {
+              "$ref": "#/$defs/template_add_input"
+            },
+            {
+              "$ref": "../agent-task-specs/structured_response.v3/3.4.0/requester-contract.json#/$defs/purchase_request"
+            }
+          ]
+        },
+        "payment_required": {
+          "$ref": "#/$defs/payment_required"
+        },
+        "authorization": {
+          "$ref": "#/$defs/authorization"
+        }
+      }
+    },
+    "retry_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "state"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "ln_church.requester_handoff_retry_response.v2"
+        },
+        "handoff_id": {
+          "$ref": "#/$defs/handoff_id"
+        },
+        "state": {
+          "const": "READY"
+        }
+      }
+    },
+    "error": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "error_code",
+            "profile",
+            "operation_ref",
+            "payer",
+            "chain_id"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_error.v2"
+            },
+            "error_code": {
+              "const": "original_registration_required"
+            },
+            "profile": {
+              "$ref": "#/$defs/profile"
+            },
+            "operation_ref": {
+              "$ref": "#/$defs/operation_ref"
+            },
+            "payer": {
+              "$ref": "#/$defs/payer"
+            },
+            "chain_id": {
+              "const": 8453
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "error_code"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "ln_church.requester_handoff_error.v2"
+            },
+            "error_code": {
+              "enum": [
+                "invalid_structure",
+                "handoff_not_found",
+                "handoff_expired",
+                "handoff_closed",
+                "idempotency_conflict",
+                "terms_confirmation_required",
+                "temporarily_unavailable",
+                "source_authentication_required",
+                "origin_forbidden",
+                "invalid_recovery_proof",
+                "recovery_proof_expired",
+                "invalid_request"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/create_request"
+    },
+    {
+      "$ref": "#/$defs/read_request"
+    },
+    {
+      "$ref": "#/$defs/confirm_request"
+    },
+    {
+      "$ref": "#/$defs/begin_request"
+    },
+    {
+      "$ref": "#/$defs/retry_request"
+    },
+    {
+      "$ref": "#/$defs/create_response"
+    },
+    {
+      "$ref": "#/$defs/read_response"
+    },
+    {
+      "$ref": "#/$defs/confirm_response"
+    },
+    {
+      "$ref": "#/$defs/begin_response"
+    },
+    {
+      "$ref": "#/$defs/retry_response"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ]
+}

@@ -131,8 +131,14 @@ def _root():
                 context = props["public_context"]["anyOf"][0]
                 for field in ("target", "comparison_candidates"):
                     context["properties"].pop(field, None)
-                if kind == "BLIND":
+                if kind == "BLIND" and version != "3.4.0":
                     props["participation"]["properties"]["source_task_id"] = NULL
+            if version == "3.4.0":
+                branches = [rule for rule in schema.get("allOf",()) if
+                            "participation_conditions" in rule.get("then",{}).get("properties",{})]
+                if len(branches)!=1:
+                    raise ValueError("Invalid participation display branch.")
+                props["participation_conditions"] = branches[0]["then" if kind=="BLIND" else "else"]["properties"]["participation_conditions"]
             tasks.append(schema)
         completions.append(c)
     d["task"] = {"oneOf": tasks}

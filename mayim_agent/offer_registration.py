@@ -251,7 +251,7 @@ def _success(value, task_type, operation_ref, request=None):
         return copy.deepcopy(value)
     if task_type == 'paid_service_trial.v3':
         return _paid_read_success(value, operation_ref)
-    economic = type(value) is dict and value.get('schema_version', '').endswith(('.v3_1', '.v2_3', '.v3_2', '.v2_4', '.v2_5'))
+    economic = type(value) is dict and value.get('schema_version', '').endswith(('.v3_1', '.v2_3', '.v3_2', '.v2_4', '.v2_5', '.v2_6'))
     if economic:
         return _economic_success(value, task_type, operation_ref, request)
     if request is not None and 'economic_terms' in request:
@@ -384,7 +384,7 @@ class OfferRegistrationClient:
         if self._owns:self._transport.close()
     def __enter__(self): return self
     def __exit__(self,*args):self.close()
-    def _send(self, path, body, timeout, payment=None, *, method="POST", private_headers=None, response_limit=131072):
+    def _send(self, path, body, timeout, payment=None, *, method="POST", private_headers=None, response_limit=131072, query=None):
         if self._closed or self._transport._closed: raise OfferRegistrationError('CLIENT_CLOSED')
         c.positive_bound(timeout,'timeout_seconds')
         headers={'Accept':'application/json','Accept-Encoding':'identity','Content-Type':'application/json; charset=utf-8','User-Agent':'mayim-agent/2.0.0'}
@@ -394,7 +394,7 @@ class OfferRegistrationClient:
             if path not in (PATH, '/api/bazaar/survey-templates', '/api/bazaar/survey-tasks') or method != 'POST': raise ValueError
             headers['PAYMENT-SIGNATURE']=payment
         failed=False
-        try: raw=self._transport._exchange(method,path,None,headers,body,timeout)
+        try: raw=self._transport._exchange(method,path,query,headers,body,timeout)
         except Exception: failed=True
         if failed: raise OfferRegistrationError('TRANSPORT_ERROR')
         try:
@@ -409,15 +409,20 @@ class OfferRegistrationClient:
         except Exception: pass
         raise OfferRegistrationError('RESPONSE_INVALID')
     @boundary
-    def get_economic_offers(self, family, *, timeout_seconds=20.0):
+    def get_economic_offers(self, family, *, participation_version=None, timeout_seconds=20.0):
         from .task_economic_terms import validate_offers
-        return validate_offers(family, self._economic_offers_response(family, timeout_seconds))
+        return validate_offers(family, self._economic_offers_response(family, timeout_seconds, participation_version=participation_version))
 
-    def _economic_offers_response(self, family, timeout_seconds):
+    def _economic_offers_response(self, family, timeout_seconds, *, participation_version=None):
         from ._contract_schema import ECONOMIC_PACKS
         if family not in ECONOMIC_PACKS or family.endswith('_review'):
             raise ValueError('Unsupported economic family.')
-        code, _, value = self._send(PATH+'/economic-terms/'+family, b'', timeout_seconds, method='GET')
+        if participation_version is not None and (type(participation_version) is not int or participation_version != 1 or family not in ('choice','structured')):
+            raise ValueError('Invalid participation selector.')
+        code, _, value = self._send(PATH+'/economic-terms/'+family, b'', timeout_seconds, method='GET',
+                                    query='participation_version=1' if participation_version==1 else None)
+        if (participation_version==1) != (value.get('schema_version')=='ln_church.task_economic_terms_offers.v3'):
+            raise ValueError('Missing requested participation contract.')
         if code != 200:
             raise OfferRegistrationError('RESPONSE_INVALID', status_code=code)
         return value
@@ -534,6 +539,13 @@ def _economic_success(value, task_type, operation_ref, request):
     validate_economic_revision(value['economic_terms_revision'])
     c.validate_sha256(value['terms_digest'])
     version = value['schema_version'].rsplit('.', 1)[-1]
+    if family_name == 'choice' and version == 'v2_6':
+        from ._contract_schema import validate_economic_wire
+        validate_economic_wire('choice_participation','registration_result',value)
+        if request is not None:
+            from ._requester_participation_input import normalized_conditions
+            if value['applied_conditions'] != normalized_conditions('choice',request):
+                raise ValueError('Changed Choice participation conditions.')
     if family_name == 'choice':
         for key in ('correct_amount_atomic','incorrect_amount_atomic'):
             validate_atomic_amount(value['reward'][key])

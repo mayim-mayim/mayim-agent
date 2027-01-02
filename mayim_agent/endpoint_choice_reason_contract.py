@@ -40,7 +40,8 @@ ERROR_CODES = {
     400: {'invalid_request', 'unsupported_task_profile', 'invalid_cursor'},
     401: {'invalid_claim_token'}, 404: {'task_not_found', 'not_found'},
     409: {'listing_ended', 'capacity_unavailable', 'active_claim_exists', 'once_per_offer_consumed',
-          'idempotency_conflict', 'report_conflict', 'claim_not_active', 'report_already_accepted'},
+          'idempotency_conflict', 'report_conflict', 'claim_not_active', 'report_already_accepted',
+          'country_unknown', 'country_not_eligible', 'prior_claim_excluded', 'prior_claim_required', 'participation_ineligible'},
     410: {'claim_expired'}, 422: {'report_binding_invalid'}, 503: {'temporarily_unavailable'},
 }
 OWNER_ERRORS = {400: {'invalid_request', 'invalid_cursor'},
@@ -127,9 +128,9 @@ def cursor(value):
 
 CHOICE_DEFINITIONS = {
     'v1': '1.0.0', 'v2': '2.0.0', 'v2_1': '2.1.0',
-    'v2_3': '2.3.0', 'v2_4': '2.4.0', 'v2_5': '2.5.0',
+    'v2_3': '2.3.0', 'v2_4': '2.4.0', 'v2_5': '2.5.0', 'v2_6': '2.6.0',
 }
-CHOICE_ECONOMIC_PACKS = {'v2_3': 'choice', 'v2_4': 'choice_mag', 'v2_5': 'choice_review'}
+CHOICE_ECONOMIC_PACKS = {'v2_3': 'choice', 'v2_4': 'choice_mag', 'v2_5': 'choice_review', 'v2_6': 'choice_participation'}
 
 
 def load_contract_pack(version='v1'):
@@ -179,6 +180,8 @@ def version_of(value):
         raise ValueError('Unsupported endpoint choice tuple.')
     definition = value.get('task_definition_version') if isinstance(value, dict) else getattr(value, 'task_definition_version', None)
     namespace = value.get('schema_version', '') if isinstance(value, dict) else getattr(value, 'schema_version', '')
+    if kind == 'endpoint_choice_reason.v2' and (definition == '2.6.0' or namespace.endswith('.v2_6')):
+        return 'v2_6'
     if kind == 'endpoint_choice_reason.v2' and (definition == '2.5.0' or namespace.endswith('.v2_5')):
         return 'v2_5'
     if kind == 'endpoint_choice_reason.v2' and (definition == '2.4.0' or namespace.endswith('.v2_4')):
@@ -254,7 +257,9 @@ def evaluation_profile(version):
 
 
 def terms_fields(version):
-    if validate_version(version) == 'v2_5':
+    if validate_version(version) == 'v2_6':
+        return terms_fields('v2_5') + ('participation_conditions',)
+    if version == 'v2_5':
         return terms_fields('v2_4') + ('answer_review_policy_id',)
     if version == 'v2_4':
         return terms_fields('v2_3') + ('activity_map_policy_id','activity_map_epoch')

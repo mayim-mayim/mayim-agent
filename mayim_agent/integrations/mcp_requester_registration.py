@@ -107,12 +107,19 @@ def create_execution_server(client=None, *, signer_provider=None, mandate=None):
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     def requester_prepare(operation_kind: OperationKind, input: Optional[Dict[str, Any]] = None,
                           handle: Optional[str] = None, source_order_id: Optional[str] = None,
-                          action: Literal["prepare", "renew", "authorize_source"] = "prepare") -> dict:
+                          action: Literal["prepare", "renew", "authorize_source", "select_initial_service_exclusion"] = "prepare",
+                          service_id: Optional[str] = None) -> dict:
         """Requester or original purchaser. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
         Requester preparation, not purchase: select template_new, template_add, aps_new or aps_add; check/review the exact draft, available terms and quote. APS renew is explicit; preserve original handle/input and refresh private source proof with its original purchaser/order first if required. Keyless preparation except authenticated private source actions. Not ordinary Choice registration.
         """
         def run():
+            if action == "select_initial_service_exclusion":
+                if operation_kind!="aps_new" or handle is None or service_id is None or input is not None or source_order_id is not None:
+                    return {"error_code":"REQUEST_INVALID"}
+                return requester.review_prepared(requester.select_initial_aps_service_exclusion(handle,service_id))
+            if service_id is not None:
+                return {"error_code":"REQUEST_INVALID"}
             if action == "authorize_source":
                 if operation_kind != "aps_add" or handle is None or input is not None or source_order_id is None:
                     return {"error_code": "REQUEST_INVALID"}
@@ -156,16 +163,25 @@ def create_execution_server(client=None, *, signer_provider=None, mandate=None):
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True))
     def requester_handoff(handle: Optional[str] = None, action: Literal["create", "read", "confirm"] = "create",
                           url: Optional[str] = None, input: Optional[Dict[str, Any]] = None,
-                          source_study_id: Optional[str] = None, source_order_id: Optional[str] = None) -> dict:
+                          source_study_id: Optional[str] = None, source_order_id: Optional[str] = None,
+                          participation_version: Optional[int] = None) -> dict:
         """Requester or original purchaser. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        Requester: create or read a private Human draft handoff, or explicitly confirm it without purchase. A link exposes the submitted draft to its holder; share only with the intended recipient. Private source authorization is separate. Review the unchanged input and current terms before any separately authorized signing.
+        Requester: create or read a private Human draft handoff, or explicitly confirm it without purchase. A link exposes the submitted draft to its holder; share only with the intended recipient. For a new URL without a trusted version, only a bounded proof-free read may identify its version; the exact v2 conflict permits one legacy read. A known link uses participation_version 1 for v2 or 0 for v1. Private source authorization is separate and requires a known version; do not sign during probing. Review the unchanged input and current terms before any separately authorized signing.
         """
         def run():
+            if action!="read" and participation_version is not None:
+                return {"error_code":"REQUEST_INVALID"}
             if action == "create" and handle is not None and url is None and input is None:
                 return requester.create_handoff(handle)
             if action == "read" and url is not None and handle is None and input is None:
-                return requester.read_handoff(url, source_proof(source_order_id, source_study_id))
+                # No private proof is constructed or sent while probing an
+                # unknown link. Establish the version with a proof-free read
+                # first, then explicitly authorize a known-version read.
+                selected = requester._handoff_read_version(url, participation_version)
+                if source_order_id is not None and selected is None:
+                    return {"error_code":"READ_PROOF_INVALID"}
+                return requester.read_handoff(url, source_proof(source_order_id, source_study_id), participation_version=selected)
             if action == "confirm" and handle is not None and input is not None and url is None:
                 study_id = input.get("source_study_id")
                 if source_study_id is not None and source_study_id != study_id:
@@ -208,7 +224,7 @@ def create_execution_server(client=None, *, signer_provider=None, mandate=None):
                            query: Dict[str, Any]) -> dict:
         """Requester or original purchaser. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        Original APS purchaser read: configured original wallet, resource, view and unchanged snapshot/query/cursor; no purchase or access expansion. Share private data only with authorized recipient and refresh proof only for the same owned order.
+        Original APS purchaser read: configured original wallet, resource, view and unchanged snapshot/query/cursor; no purchase or access expansion. Share private data only with authorized recipient and refresh proof only for the same owned order. For study view only, query participation_version="1" selects the explicit source entry and inherited country rule; a null entry grants no addition authority.
         """
         return _tool(lambda: requester.read_aps(resource_kind, resource_id, view, signer_provider(), query))
 

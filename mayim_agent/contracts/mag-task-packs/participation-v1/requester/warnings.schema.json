@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_id",
+    "input_digest",
+    "checks"
+  ],
+  "properties": {
+    "profile_id": {
+      "const": "aps-input-warnings.v1"
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "english",
+        "blind"
+      ],
+      "properties": {
+        "english": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/check"
+            },
+            {
+              "properties": {
+                "state": {
+                  "enum": [
+                    "pending",
+                    "completed",
+                    "failed"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "blind": {
+          "$ref": "#/$defs/check"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "p",
+        "error_code"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "pending",
+            "completed",
+            "failed",
+            "not_applicable"
+          ]
+        },
+        "p": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?)$"
+        },
+        "error_code": {
+          "enum": [
+            null,
+            "input_too_large",
+            "provider_unavailable",
+            "invalid_provider_response",
+            "check_timeout"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "p": {
+                "type": "string"
+              },
+              "error_code": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "p": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "error_code": {
+                "type": "string"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "error_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,935 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "preparation_id",
+    "state",
+    "input_digest",
+    "retry_after_ms",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ln_church.aps_preparation.v3"
+    },
+    "preparation_id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "READY",
+        "FAILED",
+        "PREPARING"
+      ]
+    },
+    "input_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "retry_after_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "warnings": {
+      "$ref": "warnings.schema.json"
+    },
+    "preview": {
+      "type": "object",
+      "required": [
+        "preview_revision",
+        "preparation_profile_id",
+        "preparation_input_digest",
+        "context_id",
+        "context",
+        "target",
+        "selections",
+        "question_bank_version",
+        "questions",
+        "applied_conditions",
+        "existing_public_service_id"
+      ],
+      "properties": {
+        "preview_revision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "preparation_profile_id": {
+          "const": "aps-preparation.v4"
+        },
+        "preparation_input_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "context_id": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object",
+          "required": [
+            "purpose",
+            "field_parts",
+            "purpose_source",
+            "unspecified_policy_version"
+          ],
+          "properties": {
+            "purpose": {
+              "$ref": "purpose.schema.json"
+            }
+          }
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "item_id",
+              "question",
+              "quality_condition"
+            ]
+          }
+        },
+        "applied_conditions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "country_rule": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "ANY",
+                    "ALLOW",
+                    "DENY"
+                  ]
+                },
+                "codes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "AD",
+                      "AE",
+                      "AF",
+                      "AG",
+                      "AI",
+                      "AL",
+                      "AM",
+                      "AO",
+                      "AQ",
+                      "AR",
+                      "AS",
+                      "AT",
+                      "AU",
+                      "AW",
+                      "AX",
+                      "AZ",
+                      "BA",
+                      "BB",
+                      "BD",
+                      "BE",
+                      "BF",
+                      "BG",
+                      "BH",
+                      "BI",
+                      "BJ",
+                      "BL",
+                      "BM",
+                      "BN",
+                      "BO",
+                      "BQ",
+                      "BR",
+                      "BS",
+                      "BT",
+                      "BV",
+                      "BW",
+                      "BY",
+                      "BZ",
+                      "CA",
+                      "CC",
+                      "CD",
+                      "CF",
+                      "CG",
+                      "CH",
+                      "CI",
+                      "CK",
+                      "CL",
+                      "CM",
+                      "CN",
+                      "CO",
+                      "CR",
+                      "CU",
+                      "CV",
+                      "CW",
+                      "CX",
+                      "CY",
+                      "CZ",
+                      "DE",
+                      "DJ",
+                      "DK",
+                      "DM",
+                      "DO",
+                      "DZ",
+                      "EC",
+                      "EE",
+                      "EG",
+                      "EH",
+                      "ER",
+                      "ES",
+                      "ET",
+                      "FI",
+                      "FJ",
+                      "FK",
+                      "FM",
+                      "FO",
+                      "FR",
+                      "GA",
+                      "GB",
+                      "GD",
+                      "GE",
+                      "GF",
+                      "GG",
+                      "GH",
+                      "GI",
+                      "GL",
+                      "GM",
+                      "GN",
+                      "GP",
+                      "GQ",
+                      "GR",
+                      "GS",
+                      "GT",
+                      "GU",
+                      "GW",
+                      "GY",
+                      "HK",
+                      "HM",
+                      "HN",
+                      "HR",
+                      "HT",
+                      "HU",
+                      "ID",
+                      "IE",
+                      "IL",
+                      "IM",
+                      "IN",
+                      "IO",
+                      "IQ",
+                      "IR",
+                      "IS",
+                      "IT",
+                      "JE",
+                      "JM",
+                      "JO",
+                      "JP",
+                      "KE",
+                      "KG",
+                      "KH",
+                      "KI",
+                      "KM",
+                      "KN",
+                      "KP",
+                      "KR",
+                      "KW",
+                      "KY",
+                      "KZ",
+                      "LA",
+                      "LB",
+                      "LC",
+                      "LI",
+                      "LK",
+                      "LR",
+                      "LS",
+                      "LT",
+                      "LU",
+                      "LV",
+                      "LY",
+                      "MA",
+                      "MC",
+                      "MD",
+                      "ME",
+                      "MF",
+                      "MG",
+                      "MH",
+                      "MK",
+                      "ML",
+                      "MM",
+                      "MN",
+                      "MO",
+                      "MP",
+                      "MQ",
+                      "MR",
+                      "MS",
+                      "MT",
+                      "MU",
+                      "MV",
+                      "MW",
+                      "MX",
+                      "MY",
+                      "MZ",
+                      "NA",
+                      "NC",
+                      "NE",
+                      "NF",
+                      "NG",
+                      "NI",
+                      "NL",
+                      "NO",
+                      "NP",
+                      "NR",
+                      "NU",
+                      "NZ",
+                      "OM",
+                      "PA",
+                      "PE",
+                      "PF",
+                      "PG",
+                      "PH",
+                      "PK",
+                      "PL",
+                      "PM",
+                      "PN",
+                      "PR",
+                      "PS",
+                      "PT",
+                      "PW",
+                      "PY",
+                      "QA",
+                      "RE",
+                      "RO",
+                      "RS",
+                      "RU",
+                      "RW",
+                      "SA",
+                      "SB",
+                      "SC",
+                      "SD",
+                      "SE",
+                      "SG",
+                      "SH",
+                      "SI",
+                      "SJ",
+                      "SK",
+                      "SL",
+                      "SM",
+                      "SN",
+                      "SO",
+                      "SR",
+                      "SS",
+                      "ST",
+                      "SV",
+                      "SX",
+                      "SY",
+                      "SZ",
+                      "TC",
+                      "TD",
+                      "TF",
+                      "TG",
+                      "TH",
+                      "TJ",
+                      "TK",
+                      "TL",
+                      "TM",
+                      "TN",
+                      "TO",
+                      "TR",
+                      "TT",
+                      "TV",
+                      "TW",
+                      "TZ",
+                      "UA",
+                      "UG",
+                      "UM",
+                      "US",
+                      "UY",
+                      "UZ",
+                      "VA",
+                      "VC",
+                      "VE",
+                      "VG",
+                      "VI",
+                      "VN",
+                      "VU",
+                      "WF",
+                      "WS",
+                      "YE",
+                      "YT",
+                      "ZA",
+                      "ZM",
+                      "ZW"
+                    ]
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "mode",
+                "codes"
+              ],
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "mode": {
+                        "const": "ANY"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "codes": {
+                        "maxItems": 0
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "codes": {
+                        "minItems": 1
+                      }
+                    }
+                  }
+                }
+              ],
+              "description": "Normalize by deduplicating and sorting ISO 3166-1 alpha-2 ordinary assigned codes; no self-report. ANY has no codes."
+            },
+            "entry": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "INITIAL"
+                    },
+                    "service_id": {
+                      "type": "string",
+                      "pattern": "^svc_[a-f0-9]{32}$"
+                    }
+                  },
+                  "required": [
+                    "scope"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "REPRESENTATIVE"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope": {
+                      "const": "ROUND"
+                    },
+                    "service_id": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^svc_[a-f0-9]{32}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "study_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "result_revision": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "basic_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    },
+                    "round_id": {
+                      "type": "string",
+                      "pattern": "^round_[a-f0-9]{64}$"
+                    },
+                    "round_task_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "service_id",
+                    "study_id",
+                    "result_revision",
+                    "basic_task_id",
+                    "round_id",
+                    "round_task_id"
+                  ]
+                }
+              ]
+            },
+            "selections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "reservation_key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "BLIND",
+                      "DISCLOSED",
+                      "DEEP_DIVE",
+                      "COMMON_COMPARISON",
+                      "REEVALUATION"
+                    ]
+                  },
+                  "participation": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "NONE"
+                          },
+                          "mode": {
+                            "const": "ANY"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "TASK_ACCEPTED"
+                          },
+                          "mode": {
+                            "enum": [
+                              "INCLUDE",
+                              "EXCLUDE"
+                            ]
+                          },
+                          "source_task_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode",
+                          "source_task_id"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "TASK_ACCEPTED"
+                          },
+                          "mode": {
+                            "enum": [
+                              "INCLUDE",
+                              "EXCLUDE"
+                            ]
+                          },
+                          "source_reservation_key": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode",
+                          "source_reservation_key"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "SERVICE_CLAIM"
+                          },
+                          "mode": {
+                            "enum": [
+                              "INCLUDE",
+                              "EXCLUDE"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "INITIAL_ACCEPTED"
+                          },
+                          "mode": {
+                            "const": "EXCLUDE"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "basis": {
+                            "const": "INITIAL_ACCEPTED_OR_SERVICE_CLAIM"
+                          },
+                          "mode": {
+                            "const": "EXCLUDE"
+                          }
+                        },
+                        "required": [
+                          "basis",
+                          "mode"
+                        ]
+                      }
+                    ]
+                  },
+                  "source_snapshot_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "reservation_key",
+                  "kind",
+                  "participation"
+                ],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "DEEP_DIVE"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "participation": {
+                          "properties": {
+                            "basis": {
+                              "const": "TASK_ACCEPTED"
+                            },
+                            "mode": {
+                              "const": "INCLUDE"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "country_rule",
+            "entry",
+            "selections"
+          ]
+        },
+        "selections": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reservation_key": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+              },
+              "kind": {
+                "enum": [
+                  "BLIND",
+                  "DISCLOSED",
+                  "DEEP_DIVE",
+                  "COMMON_COMPARISON",
+                  "REEVALUATION"
+                ]
+              },
+              "participation": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "NONE"
+                      },
+                      "mode": {
+                        "const": "ANY"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "TASK_ACCEPTED"
+                      },
+                      "mode": {
+                        "enum": [
+                          "INCLUDE",
+                          "EXCLUDE"
+                        ]
+                      },
+                      "source_task_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode",
+                      "source_task_id"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "TASK_ACCEPTED"
+                      },
+                      "mode": {
+                        "enum": [
+                          "INCLUDE",
+                          "EXCLUDE"
+                        ]
+                      },
+                      "source_reservation_key": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode",
+                      "source_reservation_key"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "SERVICE_CLAIM"
+                      },
+                      "mode": {
+                        "enum": [
+                          "INCLUDE",
+                          "EXCLUDE"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "INITIAL_ACCEPTED"
+                      },
+                      "mode": {
+                        "const": "EXCLUDE"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "const": "INITIAL_ACCEPTED_OR_SERVICE_CLAIM"
+                      },
+                      "mode": {
+                        "const": "EXCLUDE"
+                      }
+                    },
+                    "required": [
+                      "basis",
+                      "mode"
+                    ]
+                  }
+                ]
+              },
+              "source_snapshot_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._~-]{1,128}$"
+              }
+            },
+            "required": [
+              "reservation_key",
+              "kind",
+              "participation"
+            ],
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "DEEP_DIVE"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "participation": {
+                      "properties": {
+                        "basis": {
+                          "const": "TASK_ACCEPTED"
+                        },
+                        "mode": {
+                          "const": "INCLUDE"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "existing_public_service_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^svc_[a-f0-9]{32}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "url"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "url": {
+              "type": "string",
+              "minLength": 9,
+              "format": "uri",
+              "pattern": "^[Hh][Tt][Tt][Pp][Ss]://[^\\s/?#]+[^\\s]*$"
+            }
+          }
+        },
+        "question_bank_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "READY"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "preview"
+        ]
+      }
+    }
+  ]
+}

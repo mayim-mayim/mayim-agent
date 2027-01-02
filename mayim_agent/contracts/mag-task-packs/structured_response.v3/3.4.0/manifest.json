@@ -1,0 +1,177 @@
+{
+  "schema_version": "ln_church.agent_task_source_bundle_manifest.v1",
+  "task_type": "structured_response.v3",
+  "task_definition_version": "3.4.0",
+  "task_definition_digest": "839fe6e34c0695e77c264904b401ef3025ba0cec5c10b9f5900b77fff8aa49ee",
+  "descriptor": {
+    "schema_version": "ln_church.task_definition_source_bundle.v1",
+    "source_repository": "mayim-mayim/mayim-AgentGigs",
+    "specification_repository": "mayim-mayim/mayim-development-charter",
+    "specification_commit": "ef3a1f1eed56e5d610632b2f70fc58785261bf8d",
+    "architecture_commit": "f3377697753564afbace0300a9fdbded06033889",
+    "task_type": "structured_response.v3",
+    "task_definition_version": "3.4.0",
+    "source_bundle_entries": [
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/SKILL.md",
+        "mode": "100644",
+        "blob": "e114f26bc82db83e4da0665012af5cfaec714d4a",
+        "sha256": "bd395d9b4f71080203deb0383087fee6dba9986980c3bb0e4bf510f4bca97f90"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/abandon.schema.json",
+        "mode": "100644",
+        "blob": "12853eed87f929bd11401a79e104cac69be0df34",
+        "sha256": "5e9c0eab055f038a6bb4add7a017ffa67eb8e82b7aebbaae05e44dfe3b958a39"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/abandon_response.schema.json",
+        "mode": "100644",
+        "blob": "685ddae95a6d82a9ea3bd0bebb339c7f7d65b451",
+        "sha256": "e585155f4ca883c313e99387d4151b33223c89a9cfe4d80044035f54a2b1585c"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/answer-review-policy.json",
+        "mode": "100644",
+        "blob": "f646016d7d9e01d0375eb170e5d729a1d1d107b2",
+        "sha256": "2fa8142af5abf13caa95a8657d8cc38eb95c880043f0e06b899dbd92f6564b13"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/aps-answer.schema.json",
+        "mode": "100644",
+        "blob": "a5b50c58a52dec120daba49f480195d64187ab50",
+        "sha256": "0f3fe960e419122c01214279c2e92286dfbd7651bda1bad24f080869e6054ff1"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/claim.schema.json",
+        "mode": "100644",
+        "blob": "a9de94a294d4a47155077e4d9ff32bf4c66cf60d",
+        "sha256": "88f1162e7c4955acc37149f8135ad799ebcbfb5f18cbbecb778469380b7c4a62"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/claim_request.schema.json",
+        "mode": "100644",
+        "blob": "450f99319470bb7dfe1221048bd857f4b11fda99",
+        "sha256": "cdbbad5ce6c9ace144b5501804015bc6eace7857616ffa4a9c130a33b3054349"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/completion.schema.json",
+        "mode": "100644",
+        "blob": "f28551c8b979e8374d8baa873f9e646682ee415d",
+        "sha256": "9213b6e2f6eb874f1492a8183da822c43e185b85d21ec1934c8397a24048fba8"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/context.schema.json",
+        "mode": "100644",
+        "blob": "db1bf430247010acde958a1721417a1fa12f2358",
+        "sha256": "ba0d6c20245ef9cf131759d0cb56a2bd2345b4c3d905d4d0aeff16aa7d23b2e3"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/definition.json",
+        "mode": "100644",
+        "blob": "c0e2a616046a4abf41f68e5841dfe3dd0559980b",
+        "sha256": "f93cffabfd2f96fad455c3727b9ae9c591cfed7a5c1cb5c6e37975e49665b0d1"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/economic-terms.schema.json",
+        "mode": "100644",
+        "blob": "fd2273e021162065fe9bdbdef332878eb29f99bd",
+        "sha256": "34d925a38dae01c9b8fb1f42fdbf6a8dc962af1d34d3e1c49e935913003511ce"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/error.schema.json",
+        "mode": "100644",
+        "blob": "0907364daad9f721ed7bc5dc85a68ff82be2a978",
+        "sha256": "9346bc23139019b69f1557338f21ac41c3c79b0d1c02143b24d3e2b6c4c1bf0d"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/evaluation-profile.json",
+        "mode": "100644",
+        "blob": "39ab170b94207283ce62b0781c3ba84184075d10",
+        "sha256": "c7189863ec8f276bf0b7d30dc92e9fd08a8ceb03ba07eb170ac44b185498b11c"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/examples.json",
+        "mode": "100644",
+        "blob": "df547e75bb2cde0e1fdc8def10ceeaa4a59e8b4e",
+        "sha256": "20ce6b782f0222848273596a2f946e6ceec96c27b615a4fe5b3968ddbe691a02"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/page.schema.json",
+        "mode": "100644",
+        "blob": "06994e55c3e7ce0beb8fa432e4bc81854f93bc87",
+        "sha256": "80aa4d1248bf3aef69043856281364ddba3332c62d216c4952a5577073cf5254"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/question-bank.json",
+        "mode": "100644",
+        "blob": "522fe94c0bdc3180d6439aa6c69c2f6e22989240",
+        "sha256": "c98157b3ee1de54639074000a1d54608934162eb976d92ce2afb14793ed43bde"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/receipt.schema.json",
+        "mode": "100644",
+        "blob": "a53ff83ab8eb2bd89303dac35c8ff912041666e2",
+        "sha256": "eaf06ad442f14178c039c410a9f9fcd291384aed4c975d1c69eaaf588eee3489"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/registration.schema.json",
+        "mode": "100644",
+        "blob": "1a42141f8e314dcd81147c89140400db04413ef7",
+        "sha256": "4a38253f4c1e1d92d5d7341a4e6784aa3315317d8db599b5b365e49f49296551"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/requester-contract.json",
+        "mode": "100644",
+        "blob": "ff709ece3336e6c2da1a7af4c4c7cb760599a4fb",
+        "sha256": "3330728d1a4e5100155c25f2043c63bba4616e2633ec3750e0755a158c17650e"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/requester-guide.md",
+        "mode": "100644",
+        "blob": "b7e16aab16a2ec0b2f8e772cc612b219e92830ae",
+        "sha256": "caf2aa21e08358cc28467efbc811c9a714256c31112695b71afc642649ef7075"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/status.schema.json",
+        "mode": "100644",
+        "blob": "06a82f69875b3eb99d4510b9c0796e95b6c0862f",
+        "sha256": "9ea1ca0a9dc8afd0ff8066c7de8781586db4b14be54089c7e315b68ed933b4aa"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/task.schema.json",
+        "mode": "100644",
+        "blob": "986f78dcfd1811aaddbdc066e91309a3ac4a76de",
+        "sha256": "29f445b8a909266ac2513b031765835d6cd5ce165992ae5cb32c366b7d0c6e5c"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/terms.schema.json",
+        "mode": "100644",
+        "blob": "9c919d905f720398dcbe02c00e3d524ff2ddf7f0",
+        "sha256": "448fca986df4ced478ae8c31bc403ab4529f4b67742f548ce040ecae05245b61"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/v3-registration-template.csv",
+        "mode": "100644",
+        "blob": "7ad0b2948a13cf7429bfec5adcc44b9dd6b23f2e",
+        "sha256": "c34ad60a87f34b787cbef37c6c21b6a5d946b8cc87eb1e0f924c1a48ec580b30"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/validation-rules.json",
+        "mode": "100644",
+        "blob": "6af34fddf2e059c5be8a18c1bce89b55662b1712",
+        "sha256": "ff63652c1f4c6b21ce7b3d98d1521d6ad38dd5847ca99650571b82dce87dab3c"
+      },
+      {
+        "path": "frontend/agent-task-specs/structured_response.v3/3.4.0/wire-contract.json",
+        "mode": "100644",
+        "blob": "019dc0a64da0c0978d9d9211f475b1b3c6b75f45",
+        "sha256": "64b65f0d7229f46fd7660e429059512fb6a05656d4c0212d67c7c68025ea2cce"
+      }
+    ],
+    "answer_contract_specification_commit": "045b5d4d09222c5efab5bfbedce9b13e06a80455",
+    "answer_contract_architecture_commit": "9157a28069f619ebe97e782ebb80f663c2a77f43",
+    "activity_map_policy_id": "mag.activity-map.public.v1",
+    "answer_review_policy_id": "mag.answer-reuse-review.public.v1"
+  }
+}

@@ -54,7 +54,7 @@ def register_tools(mcp):
     def structured_response_list_tasks(limit:int=25,cursor:Optional[str]=None,definition_version:str='3.0.0')->Dict[str,Any]:
         """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        Structured respondent read: discover 3.0.0/3.1.0/3.2.0/3.3.0 using the explicit selector; does not Claim or submit. Read the selected detail, exact schema/version/digest and original definition; tuple support is not eligibility. Stop after read or on mismatch.
+        Structured respondent read: discover 3.0.0/3.1.0/3.2.0/3.3.0/3.4.0 using the explicit selector; does not Claim or submit. Read the selected detail, exact schema/version/digest and original definition; tuple support is not eligibility. Stop after read or on mismatch.
         """
         return _call(lambda c:c.list_tasks(limit=limit,cursor=cursor),definition_version)
 
@@ -62,7 +62,7 @@ def register_tools(mcp):
     def structured_response_get_task(task_id:str,definition_version:str='3.0.0')->Dict[str,Any]:
         """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        Structured respondent read: question, types, quality, reward, participation, visibility and provenance. Verify exact original tuple (3.0.0/3.1.0/3.2.0/3.3.0), deadline and retained acceptance history for the same reward address. supported/read_only/update_required indicate tuple support, not personal eligibility. No Claim.
+        Structured respondent read: question, types, quality, reward, participation, visibility and provenance. Verify exact original tuple (3.0.0/3.1.0/3.2.0/3.3.0/3.4.0), deadline and retained acceptance history for the same reward address. supported/read_only/update_required indicate tuple support, not personal eligibility. No Claim.
         """
         def read(c):
             t=c.get_task(task_id)
@@ -73,7 +73,7 @@ def register_tools(mcp):
     def structured_response_claim(task_id:str,agent_id:str,reward_address:str,idempotency_key:str,definition_version:str='3.0.0')->Dict[str,Any]:
         """Structured respondent. This tool grants no authority. Follow security policy, permissions, Human approval and budget; stop conflicting steps. Keep private keys, seeds, passwords and unrelated credentials private; send operation tokens only to documented endpoints. Free Task participation within quota needs no payment or wallet signature; paid actions require separate spending authority.
 
-        Structured respondent: explicitly Claim the selected supported 3.0.0/3.1.0/3.2.0/3.3.0 tuple, after checking original detail, eligibility, visibility, deadlines and same-address acceptance history. Supply nonzero public Base Mainnet USDC reward address, no wallet signature. Public activity may link by that address. Encrypted private journal and original key/request/verified public conditions are saved before dispatch; a failed read/write blocks dispatch. Insufficient history remains unconfirmed; Backend decides admission.
+        Structured respondent: explicitly Claim the selected supported 3.0.0/3.1.0/3.2.0/3.3.0/3.4.0 tuple, after checking original detail, eligibility, visibility, deadlines and same-address acceptance history. Supply nonzero public Base Mainnet USDC reward address, no wallet signature. Public activity may link by that address. Encrypted private journal and original key/request/verified public conditions are saved before dispatch; a failed read/write blocks dispatch. Insufficient history remains unconfirmed; Backend decides admission.
         """
         return _call(lambda c:c.claim(task_id,agent_id,reward_address,idempotency_key,journal_directory=_directory()),definition_version)
 

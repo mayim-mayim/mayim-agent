@@ -20,13 +20,20 @@ def prepare_registration(value):
     failed = False
     try:
         if isinstance(value, bytes): value = c.decode_json_object(value, 65536)
-        economic = type(value) is dict and value.get('task_definition_version') in ('2.3.0', '2.4.0', '2.5.0')
+        economic = type(value) is dict and value.get('task_definition_version') in ('2.3.0', '2.4.0', '2.5.0', '2.6.0')
         extra = {'schema_version', 'task_definition_version', 'economic_terms'} if economic else set()
         definition = value.get('task_definition_version') if economic else None
-        if definition in ('2.4.0', '2.5.0'):
+        if definition in ('2.4.0', '2.5.0', '2.6.0'):
             extra |= {'activity_map_policy_id', 'activity_map_epoch'}
-        if definition == '2.5.0':
+        if definition in ('2.5.0', '2.6.0'):
             extra.add('answer_review_policy_id')
+        from ._requester_participation_input import participation_input, normalized_conditions
+        explicit, _ = participation_input('choice', value)
+        if (explicit == 1) != (definition == '2.6.0'):
+            raise ValueError('Mixed registration conditions.')
+        if explicit:
+            extra |= {'country_rule', 'exclude_prior_claims'}
+            normalized_conditions('choice', value)
         if type(value) is not dict or set(value) - extra != {'task_type', 'plan_id', 'question', 'candidates', 'correct_candidate_ids', 'reveal_correct_set_after_answer'}:
             raise ValueError
         if value['task_type'] not in ('endpoint_choice_reason.v1', 'endpoint_choice_reason.v2') or (not economic and value['plan_id'] not in c.PLANS) or type(value['reveal_correct_set_after_answer']) is not bool:

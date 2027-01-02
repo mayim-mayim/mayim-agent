@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 import hashlib
 import json
+import math
 
 from . import structured_response_contract as c
 from . import _public_task_read as pr
@@ -26,9 +27,9 @@ class _View:
     def __init__(self, payload):
         failure = None
         try:
-            owned = c.decode_json_object(c.canonical_bytes(payload, 4194304),4194304)
+            owned = c.decode_json_object(self._encode(payload),4194304)
             self._validate(owned)
-            object.__setattr__(self, '_bytes', c.canonical_bytes(owned,4194304))
+            object.__setattr__(self, '_bytes', self._encode(owned))
             object.__setattr__(self, '_official_public_read', pr.reading())
         except c.UnsupportedPublicConditionsTuple as exc:
             failure = c.UnsupportedPublicConditionsTuple(str(exc))
@@ -42,6 +43,10 @@ class _View:
 
     def __repr__(self):
         return type(self).__name__ + '(<redacted>)'
+
+    @staticmethod
+    def _encode(payload):
+        return c.canonical_bytes(payload, 4194304)
 
     def _validate(self, payload):
         pass
@@ -96,7 +101,8 @@ class StructuredResponseTask(_View):
                 c.validate_economics(c.terms_snapshot(p))
             if p.get('context_id') is not None:
                 c.validate_opaque_id(p['context_id'], 'context_id')
-            c.validate_participation(p['participation'])
+            if c.version_of(p) != '3.4.0':
+                c.validate_participation(p['participation'])
             return
         if c.supported_tuple(p):
             c.validate_wire('task', p)
@@ -105,7 +111,8 @@ class StructuredResponseTask(_View):
             c.validate_definition_items(p['items'])
             if p.get('context_id') is not None:
                 c.validate_opaque_id(p['context_id'], 'context_id')
-            c.validate_participation(p['participation'])
+            if c.version_of(p) != '3.4.0':
+                c.validate_participation(p['participation'])
             if (p['capacity_total'] != p['capacity_reserved'] + p['capacity_quality_pending']
                     + p['capacity_consumed'] + p['capacity_available']
                     or p['capacity_compensated'] > p['capacity_consumed']):
@@ -291,7 +298,7 @@ class StructuredResponseCompletionReceipt(_View):
 class StructuredResponseSubmissionStatus(StructuredResponseCompletionReceipt):
     def model_dump(self, **kwargs):
         value = super().model_dump(**kwargs)
-        if c.version_of(value) == '3.3.0':
+        if c.version_of(value) in ('3.3.0', '3.4.0'):
             for section, fields in {
                 'quality': ('state', 'required_values', 'Q', 'Q_fraction', 'amount_atomic'),
                 'content': ('state', 'items'),
@@ -326,7 +333,7 @@ class StructuredResponseSubmissionStatus(StructuredResponseCompletionReceipt):
         amount = p['entitlement']['amount_atomic']
         if amount is not None and (type(amount) is not str or not amount.isascii() or not amount.isdecimal()):
             raise ValueError('Invalid atomic entitlement amount.')
-        if version == '3.3.0':
+        if version in ('3.3.0', '3.4.0'):
             from .task_activity_conditions import validate_reward_eligibility
             validate_reward_eligibility(p, p['entitlement']['state'] == 'FINAL', amount)
         original = FrozenStructuredResponseReport.from_report(p['report'])
@@ -343,6 +350,38 @@ class StructuredResponseSubmissionStatus(StructuredResponseCompletionReceipt):
 
 
 class StructuredResponseContext(_View):
+    @staticmethod
+    def _encode(payload):
+        # Context is an authenticated, read-only server projection, not a
+        # signed or submitted JCS report. Its open prior/context objects may
+        # contain finite fractional aggregate values. Keep the existing JSON
+        # domain and byte bound, except for these receive-only numbers.
+        def check(value):
+            kind = type(value)
+            if kind is float:
+                if not math.isfinite(value):
+                    raise ValueError('Invalid context number.')
+            elif kind is int:
+                if abs(value) > 9007199254740991:
+                    raise ValueError('Invalid context integer.')
+            elif kind is dict:
+                if any(type(key) is not str for key in value):
+                    raise ValueError('Invalid context field.')
+                for child in value.values():
+                    check(child)
+            elif kind in (list, tuple):
+                for child in value:
+                    check(child)
+            elif kind not in (str, bool, type(None)):
+                raise ValueError('Invalid context value.')
+
+        check(payload)
+        raw = json.dumps(payload, ensure_ascii=False, allow_nan=False,
+                         separators=(',', ':')).encode('utf-8')
+        if len(raw) > 4194304:
+            raise ValueError('Structured response exceeds byte limit.')
+        return raw
+
     def _validate(self, p):
         c.validate_wire('context', p)
         if p['schema_version'] != c.schema('task_context', c.version_of(p)):

@@ -1,0 +1,487 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kari.mayim-mayim.com/agent-api-guides/structured-claim-recovery.v1.participation-v1.schema.json",
+  "title": "Structured Claim recovery supplement v1 for participation contract versions 3.2–3.4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_outcome",
+    "reason",
+    "actions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ln_church.structured_claim_recovery.v1"
+    },
+    "request_outcome": {
+      "enum": [
+        "not_created",
+        "existing_claim",
+        "unknown"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "invalid_request",
+        "invalid_structure",
+        "invalid_claim_token",
+        "not_found",
+        "idempotency_conflict",
+        "capacity_unavailable",
+        "participation_ineligible",
+        "once_per_offer_consumed",
+        "active_claim_exists",
+        "prerequisites_pending",
+        "claim_expired",
+        "payload_too_large",
+        "temporarily_unavailable",
+        "terms_confirmation_required",
+        "selector_incomplete",
+        "selector_duplicate",
+        "selector_unknown",
+        "selector_mismatch",
+        "selector_malformed",
+        "unsupported_content_type",
+        "unsupported_content_encoding",
+        "invalid_idempotency_key",
+        "invalid_body"
+      ]
+    },
+    "actions": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rel",
+              "href",
+              "method",
+              "precondition",
+              "request_schema_url",
+              "headers",
+              "body_source"
+            ],
+            "properties": {
+              "rel": {
+                "const": "submit_claim"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}/claim$"
+              },
+              "method": {
+                "const": "POST"
+              },
+              "precondition": {
+                "enum": [
+                  "no_unknown_prior_attempt",
+                  "no_prior_claim_or_unknown_attempt"
+                ]
+              },
+              "request_schema_url": {
+                "enum": [
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.2.0/claim_request.schema.json",
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.3.0/claim_request.schema.json",
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.4.0/claim_request.schema.json"
+                ]
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "Content-Type",
+                  "Idempotency-Key"
+                ],
+                "properties": {
+                  "Content-Type": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "const": "application/json"
+                      }
+                    }
+                  },
+                  "Idempotency-Key": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source"
+                    ],
+                    "properties": {
+                      "source": {
+                        "const": "retained_claim_key"
+                      }
+                    }
+                  }
+                }
+              },
+              "body_source": {
+                "enum": [
+                  "same_request",
+                  "corrected_request"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "body_source": {
+                      "const": "same_request"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "precondition": {
+                      "const": "no_unknown_prior_attempt"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "precondition": {
+                      "const": "no_prior_claim_or_unknown_attempt"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rel",
+              "href",
+              "method",
+              "precondition",
+              "request_schema_url",
+              "headers",
+              "body_source"
+            ],
+            "properties": {
+              "rel": {
+                "const": "recover_claim"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}/claim$"
+              },
+              "method": {
+                "const": "POST"
+              },
+              "precondition": {
+                "const": "original_claim_request_available"
+              },
+              "request_schema_url": {
+                "enum": [
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.2.0/claim_request.schema.json",
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.3.0/claim_request.schema.json",
+                  "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.4.0/claim_request.schema.json"
+                ]
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "Content-Type",
+                  "Idempotency-Key",
+                  "X-LN-Claim-Recovery"
+                ],
+                "properties": {
+                  "Content-Type": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "const": "application/json"
+                      }
+                    }
+                  },
+                  "Idempotency-Key": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source"
+                    ],
+                    "properties": {
+                      "source": {
+                        "const": "retained_claim_key"
+                      }
+                    }
+                  },
+                  "X-LN-Claim-Recovery": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "const": "1"
+                      }
+                    }
+                  }
+                }
+              },
+              "body_source": {
+                "enum": [
+                  "original_claim_request"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rel",
+              "href",
+              "method",
+              "precondition"
+            ],
+            "properties": {
+              "rel": {
+                "const": "inspect_task"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}\\?task_type=structured_response\\.v3&task_schema_version=ln_church\\.agent_task\\.structured_response\\.(v3_2|v3_3|v3_4)$"
+              },
+              "method": {
+                "const": "GET"
+              },
+              "precondition": {
+                "const": "none"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rel",
+              "href",
+              "method",
+              "precondition"
+            ],
+            "properties": {
+              "rel": {
+                "const": "help"
+              },
+              "href": {
+                "const": "https://kari.mayim-mayim.com/agent-api-guides/structured-claim-recovery.v1.md"
+              },
+              "method": {
+                "const": "GET"
+              },
+              "precondition": {
+                "const": "none"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "anyOf": [
+        {
+          "properties": {
+            "actions": {
+              "items": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "enum": [
+                            "submit_claim",
+                            "recover_claim"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "request_schema_url": {
+                          "const": "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.2.0/claim_request.schema.json"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "const": "inspect_task"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "href": {
+                          "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}\\?task_type=structured_response\\.v3&task_schema_version=ln_church\\.agent_task\\.structured_response\\.v3_2$"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "actions": {
+              "items": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "enum": [
+                            "submit_claim",
+                            "recover_claim"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "request_schema_url": {
+                          "const": "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.3.0/claim_request.schema.json"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "const": "inspect_task"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "href": {
+                          "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}\\?task_type=structured_response\\.v3&task_schema_version=ln_church\\.agent_task\\.structured_response\\.v3_3$"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "actions": {
+              "items": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "enum": [
+                            "submit_claim",
+                            "recover_claim"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "request_schema_url": {
+                          "const": "https://kari.mayim-mayim.com/agent-task-specs/structured_response.v3/3.4.0/claim_request.schema.json"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "rel": {
+                          "const": "inspect_task"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "href": {
+                          "pattern": "^https://kari\\.mayim-mayim\\.com/api/agent/tasks/[A-Za-z0-9._~-]{1,128}\\?task_type=structured_response\\.v3&task_schema_version=ln_church\\.agent_task\\.structured_response\\.v3_4$"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "request_outcome": {
+                "enum": [
+                  "unknown",
+                  "existing_claim"
+                ]
+              }
+            }
+          },
+          {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "prerequisites_pending",
+                  "participation_ineligible",
+                  "idempotency_conflict",
+                  "capacity_unavailable",
+                  "once_per_offer_consumed",
+                  "active_claim_exists",
+                  "claim_expired",
+                  "temporarily_unavailable"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "actions": {
+            "items": {
+              "not": {
+                "properties": {
+                  "rel": {
+                    "const": "submit_claim"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

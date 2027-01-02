@@ -22,7 +22,7 @@ class StructuredResponseError(Exception):
 
 class StructuredResponseAPIError(StructuredResponseError):
     def __init__(self,code,*,status_code,retry_after_seconds=None):
-        allowed={'invalid_request','payload_too_large','invalid_structure','invalid_claim_token','not_found','task_not_found','idempotency_conflict','terms_confirmation_required','capacity_unavailable','participation_ineligible','once_per_offer_consumed','prerequisites_pending','claim_expired','snapshot_unavailable','rate_limited','temporarily_unavailable','listing_ended','active_claim_exists','report_already_accepted','report_conflict'}
+        allowed={'invalid_request','payload_too_large','invalid_structure','invalid_claim_token','not_found','task_not_found','idempotency_conflict','terms_confirmation_required','capacity_unavailable','participation_ineligible','once_per_offer_consumed','prerequisites_pending','claim_expired','snapshot_unavailable','rate_limited','temporarily_unavailable','listing_ended','active_claim_exists','report_already_accepted','report_conflict','country_unknown','country_not_eligible','prior_claim_excluded','prior_claim_required'}
         self.public_error_code=code if code in allowed else 'invalid_response'
         self.retry_after_seconds=retry_after_seconds
         super().__init__('API_ERROR',status_code=status_code,request_bytes_sent=True)
@@ -107,9 +107,15 @@ class StructuredResponseTransport(ImmediateVisitTransport):
             c.validate_wire('error', payload)
         except ValueError:
             raise StructuredResponseError('RESPONSE_INVALID',status_code=status,request_bytes_sent=True) from None
-        if (payload.get('schema_version')!=c.schema('task_error',c.version_of(payload)) or set(payload)-{'schema_version','code','message','request_id','field_errors','retry_after_ms','recovery'}
+        if (payload.get('schema_version')!=c.schema('task_error',self.definition_version) or set(payload)-{'schema_version','code','message','request_id','field_errors','retry_after_ms','recovery'}
                 or not {'schema_version','code','message','request_id'}<=set(payload)):
             raise StructuredResponseError('RESPONSE_INVALID',status_code=status,request_bytes_sent=True)
+        if method=='POST' and path.endswith('/claim') and 'structured_claim' in payload.get('recovery',{}):
+            try:
+                from ._structured_claim_recovery import validate_guidance
+                validate_guidance(payload, path, self.definition_version, response_headers, readonly=readonly)
+            except (TypeError,KeyError,ValueError):
+                raise StructuredResponseError('RESPONSE_INVALID',status_code=status,request_bytes_sent=True) from None
         retry=None
         values=[v for k,v in response_headers.items() if k.lower()=='retry-after']
         if values:

@@ -71,10 +71,21 @@ class AgentEndpointChoiceReasonClient:
         return {'v2_1':(m.EndpointChoiceV21Task,m.EndpointChoiceV21Page),
                 'v2_3':(m.EndpointChoiceTaskV23,m.EndpointChoicePageV23),
                 'v2_4':(m.EndpointChoiceTaskV24,m.EndpointChoicePageV24),
-                'v2_5':(m.EndpointChoiceTaskV25,m.EndpointChoicePageV25)}.get(self.version,(m.EndpointChoiceTask,m.EndpointChoiceTaskPage))
+                'v2_5':(m.EndpointChoiceTaskV25,m.EndpointChoicePageV25),
+                'v2_6':(m.EndpointChoiceTaskV26,m.EndpointChoicePageV26)}.get(self.version,(m.EndpointChoiceTask,m.EndpointChoiceTaskPage))
 
     def _public_row(self,model,value,task_id=None):
         kind='endpoint_choice_reason.v1' if self.version=='v1' else 'endpoint_choice_reason.v2'
+        if self.version == 'v2_6':
+            from ._participation_public_read import project_public_conditions
+            pr.identity(value, kind, '2.6.0', task_id=task_id)
+            root = c.decode_json_object(c.load_contract_pack(self.version)['resources']['wire-contract.json'],2097152)
+            task_schema = root['$defs']['task']
+            conditions = project_public_conditions(value, task_schema, root=root)
+            data = pr.model_data(model, value, dict_fields={
+                'participation_conditions':task_schema['properties']['participation_conditions']})
+            data['participation_conditions'] = conditions
+            return data
         return pr.task_data(model,value,kind,c.CHOICE_DEFINITIONS[self.version],task_id=task_id)
 
     @public_boundary
